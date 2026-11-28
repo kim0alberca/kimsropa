@@ -747,6 +747,19 @@
       display: none;
     }
   
+
+  /* Accesos visuales a colecciones: independientes del carrusel y del carrito */
+  #catalog-container{scroll-margin-top:125px}
+  .kims-collections{padding:16px 10px 8px;max-width:1180px;width:100%;margin:0 auto}
+  .kims-collections h2{font-size:1.08rem;color:#ccff00;text-align:center;margin:0 0 5px;letter-spacing:.6px}
+  .kims-collections p{font-size:.79rem;color:#bbb;text-align:center;margin:0 0 14px}
+  .kims-collections-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+  .kims-collection-card{appearance:none;display:block;position:relative;border:1px solid #383838;border-radius:12px;overflow:hidden;background:#1b1b1b;color:#fff;cursor:pointer;padding:0;min-width:0;text-align:center}
+  .kims-collection-card img{display:block;width:100%;aspect-ratio:1199/1312;object-fit:contain;background:#151515}
+  .kims-collection-card span{display:block;padding:9px 3px;font-weight:800;font-size:.8rem;letter-spacing:.3px}
+  .kims-collection-card:focus-visible{outline:3px solid #ccff00;outline-offset:2px}
+  @media(max-width:650px){.kims-collections-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.kims-collection-card span{font-size:.75rem}.kims-collections{padding-top:13px}}
+
   /* KIM'S ROPA: presentación de colecciones, independiente de pedidos y catálogo */
   #kims-intro{position:fixed;inset:0;z-index:2147483000;background:#090909;color:#fff;display:none;flex-direction:column;align-items:center;justify-content:center;padding:env(safe-area-inset-top) 12px env(safe-area-inset-bottom);font-family:system-ui,-apple-system,sans-serif}
   #kims-intro.kims-active{display:flex}
@@ -817,6 +830,14 @@
       <button class="filter-btn active" type="button" onclick="setCategory('TODOS', this)">TODOS</button>
     </div>
   </div>
+
+
+  <!-- Accesos rápidos a categorías existentes en Google Sheets -->
+  <section class="kims-collections" id="kims-collections" aria-label="Explora nuestras colecciones" hidden>
+    <h2>EXPLORA NUESTRAS COLECCIONES</h2>
+    <p>Elige tu estilo y descubre los productos disponibles</p>
+    <div class="kims-collections-grid" id="kims-collections-grid"></div>
+  </section>
 
   <!-- CATÁLOGO -->
   <div id="catalog-container">
@@ -1177,6 +1198,7 @@
         filterBar.appendChild(btn);
       });
 
+      renderCollectionShortcuts();
       applyFilters();
     })
     .catch(err => {
@@ -1215,6 +1237,49 @@
 
   function escapeHtml(value) {
     return String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+
+
+  // Construye accesos únicamente para categorías que realmente existen en la hoja.
+  function renderCollectionShortcuts() {
+    const section = document.getElementById('kims-collections');
+    const grid = document.getElementById('kims-collections-grid');
+    const categories = [...new Set(allProducts.map(p => p.categoria))];
+    const collections = [
+      {name:'SCRUNCHIES', image:'coleccion-scrunchies.webp', terms:['SCRUNCH']},
+      {name:'STREETWEAR', image:'coleccion-streetwear.webp', terms:['STREETWEAR']},
+      {name:'ANIME', image:'coleccion-anime.webp', terms:['ANIME']},
+      {name:'MUJER', image:'coleccion-mujer.webp', terms:['MUJER','DAMA']},
+      {name:'MOTOS', image:'coleccion-motos.webp', terms:['MOTO','BIKER']},
+      {name:'AUTOS', image:'coleccion-autos.webp', terms:['AUTO','CARRO']}
+    ];
+    grid.replaceChildren();
+    collections.forEach(item => {
+      const category = categories.find(cat => item.terms.some(term => cat.includes(term)));
+      if (!category) return;
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'kims-collection-card';
+      button.setAttribute('aria-label', 'Ver colección ' + item.name);
+      const img = document.createElement('img');
+      img.src = item.image;
+      img.alt = 'Colección ' + item.name;
+      img.loading = 'lazy';
+      const label = document.createElement('span');
+      label.textContent = item.name;
+      button.append(img, label);
+      button.addEventListener('click', () => {
+        const filter = [...document.querySelectorAll('#filter-bar .filter-btn')]
+          .find(b => b.textContent.trim() === category);
+        if (filter) {
+          document.getElementById('search-input').value = '';
+          setCategory(category, filter);
+          document.getElementById('catalog-container').scrollIntoView({behavior:'smooth', block:'start'});
+        }
+      });
+      grid.appendChild(button);
+    });
+    section.hidden = !grid.children.length;
   }
 
   function renderProducts() {
