@@ -746,10 +746,46 @@
     #printable-ticket {
       display: none;
     }
-  </style>
+  
+  /* KIM'S ROPA: presentación de colecciones, independiente de pedidos y catálogo */
+  #kims-intro{position:fixed;inset:0;z-index:2147483000;background:#090909;color:#fff;display:none;flex-direction:column;align-items:center;justify-content:center;padding:env(safe-area-inset-top) 12px env(safe-area-inset-bottom);font-family:system-ui,-apple-system,sans-serif}
+  #kims-intro.kims-active{display:flex}
+  #kims-intro .ki-frame{position:relative;width:min(100%,580px);height:min(78dvh,760px);display:flex;align-items:center;justify-content:center;overflow:hidden;border-radius:14px;background:#111}
+  #kims-intro .ki-photo{width:100%;height:100%;object-fit:contain;display:block}
+  #kims-intro .ki-top{position:absolute;left:12px;right:12px;top:12px;display:flex;gap:5px;z-index:2}
+  #kims-intro .ki-bar{height:4px;flex:1;border-radius:6px;background:#ffffff55;overflow:hidden}
+  #kims-intro .ki-fill{height:100%;width:0;background:#ccff00}
+  #kims-intro .ki-close{position:absolute;right:14px;top:28px;border:0;border-radius:50%;background:#000b;color:white;font-size:23px;width:38px;height:38px;z-index:3;cursor:pointer}
+  #kims-intro .ki-brand{position:absolute;left:12px;top:28px;background:#000b;padding:5px 8px;border-radius:9px;z-index:2;display:flex;align-items:center;gap:6px;font-size:12px;font-weight:800}
+  #kims-intro .ki-brand img{width:31px;height:31px;object-fit:contain;filter:invert(1)}
+  #kims-intro .ki-bottom{position:absolute;bottom:0;left:0;right:0;background:linear-gradient(transparent,#000e);padding:42px 14px 18px;text-align:center;pointer-events:none}
+  #kims-intro .ki-bottom strong{font-size:clamp(17px,4vw,24px);letter-spacing:2px;text-shadow:0 2px 6px #000}
+  #kims-intro .ki-controls{display:flex;gap:8px;width:min(100%,580px);padding-top:12px}
+  #kims-intro .ki-enter{flex:1;background:#ccff00;color:#080808;border:0;border-radius:10px;padding:14px;font-weight:900;font-size:15px;cursor:pointer}
+  #kims-intro .ki-prev,#kims-intro .ki-next{border:1px solid #555;background:#222;color:#fff;border-radius:10px;min-width:48px;cursor:pointer;font-size:20px}
+  @media(max-height:550px){#kims-intro .ki-frame{height:68dvh}#kims-intro .ki-controls{padding-top:6px}#kims-intro .ki-enter{padding:9px}}
+
+</style>
 </head>
 
 <body>
+
+<!-- Presentación de colecciones KIM'S ROPA: no modifica el catálogo -->
+<div id="kims-intro" role="dialog" aria-modal="true" aria-label="Colecciones KIM'S ROPA" aria-hidden="true">
+ <div class="ki-frame" id="ki-frame">
+  <img class="ki-photo" id="ki-photo" src="carrusel-autos.webp" alt="Colección Autos">
+  <div class="ki-top" id="ki-progress" aria-hidden="true"></div>
+  <div class="ki-brand"><img src="logo-original-kims.png" alt="">KIM'S ROPA</div>
+  <button class="ki-close" type="button" onclick="kimsCloseIntro()" aria-label="Cerrar presentación">×</button>
+  <div class="ki-bottom"><strong id="ki-caption">COLECCIÓN AUTOS</strong></div>
+ </div>
+ <div class="ki-controls">
+  <button class="ki-prev" type="button" onclick="kimsIntroMove(-1)" aria-label="Anterior">‹</button>
+  <button class="ki-enter" type="button" onclick="kimsCloseIntro()">INGRESAR A LA TIENDA</button>
+  <button class="ki-next" type="button" onclick="kimsIntroMove(1)" aria-label="Siguiente">›</button>
+ </div>
+</div>
+
 
 <div class="app-viewport">
 
@@ -2040,6 +2076,53 @@
       showToast("⚠️ Bluetooth no soportado en este navegador.");
     }
   }
+</script>
+
+
+<script>
+/* Carrusel de bienvenida aislado: 5 colecciones × 3 segundos = 15 segundos. */
+(function(){
+  'use strict';
+  const slides=[
+    ['carrusel-autos.webp','COLECCIÓN AUTOS'],
+    ['carrusel-mujer.webp','COLECCIÓN MUJER'],
+    ['carrusel-biker.webp','COLECCIÓN BIKER LIFE'],
+    ['carrusel-anime.webp','COLECCIÓN ANIME'],
+    ['carrusel-scrunchies.webp','COLECCIÓN SCRUNCHIES']
+  ];
+  const DURATION=3000;
+  let idx=0, timer=null, started=0, elapsed=0, paused=false, touchX=null;
+  const root=document.getElementById('kims-intro');
+  const photo=document.getElementById('ki-photo');
+  const caption=document.getElementById('ki-caption');
+  const progress=document.getElementById('ki-progress');
+  function stop(){if(timer!==null){cancelAnimationFrame(timer);timer=null;}}
+  function draw(t){
+    if(!root.classList.contains('kims-active'))return;
+    if(!started)started=t;
+    const passed=Math.min(DURATION,elapsed+t-started);
+    const bars=progress.querySelectorAll('.ki-fill');
+    bars.forEach((bar,i)=>bar.style.width=(i<idx?100:i>idx?0:passed/DURATION*100)+'%');
+    if(passed>=DURATION){if(idx===slides.length-1){window.kimsCloseIntro();return;}show(idx+1);return;}
+    timer=requestAnimationFrame(draw);
+  }
+  function show(i){
+    stop();idx=Math.max(0,Math.min(slides.length-1,i));started=0;elapsed=0;
+    photo.src=slides[idx][0];photo.alt=slides[idx][1];caption.textContent=slides[idx][1];
+    progress.querySelectorAll('.ki-fill').forEach((bar,j)=>bar.style.width=(j<idx?100:0)+'%');
+    timer=requestAnimationFrame(draw);
+  }
+  window.kimsCloseIntro=function(){stop();root.classList.remove('kims-active');root.setAttribute('aria-hidden','true');document.body.style.overflow='';try{sessionStorage.setItem('kims_intro_seen_v1','1')}catch(e){}};
+  window.kimsIntroMove=function(delta){show(idx+delta)};
+  progress.innerHTML=slides.map(()=>'<div class="ki-bar"><div class="ki-fill"></div></div>').join('');
+  const frame=document.getElementById('ki-frame');
+  frame.addEventListener('touchstart',e=>{touchX=e.changedTouches[0].screenX},{passive:true});
+  frame.addEventListener('touchend',e=>{if(touchX===null)return;const dx=e.changedTouches[0].screenX-touchX;touchX=null;if(Math.abs(dx)>45)show(idx+(dx<0?1:-1))},{passive:true});
+  window.addEventListener('keydown',e=>{if(!root.classList.contains('kims-active'))return;if(e.key==='Escape')window.kimsCloseIntro();if(e.key==='ArrowRight')show(idx+1);if(e.key==='ArrowLeft')show(idx-1)});
+  document.addEventListener('visibilitychange',()=>{if(!root.classList.contains('kims-active'))return;if(document.hidden){if(started){elapsed=Math.min(DURATION,elapsed+performance.now()-started)}stop();started=0;}else{started=0;timer=requestAnimationFrame(draw)}});
+  let seen=false;try{seen=sessionStorage.getItem('kims_intro_seen_v1')==='1'}catch(e){}
+  if(!seen){root.classList.add('kims-active');root.setAttribute('aria-hidden','false');document.body.style.overflow='hidden';show(0)}
+})();
 </script>
 
 </body>
