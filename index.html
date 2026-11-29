@@ -17,7 +17,10 @@
   <!-- CONFIGURACIÓN PWA -->
   <link rel="manifest" href="manifest.json?v=2">
   <meta name="theme-color" content="#0d0d0d">
-  <meta name="description" content="KIMSROPA: polos y moda urbana. Explora modelos, tallas y colores, arma tu pedido y coordina tu compra por WhatsApp.">
+  <title>KIM'S ROPA | Polos estampados y scrunchies en Piura</title>
+  <meta name="description" content="Compra polos de anime, autos, motos, mujer y streetwear en KIM’S ROPA. Tallas XS a XXL, scrunchies de colores y envíos a todo el Perú. Elige tu estilo.">
+  <link rel="canonical" href="https://kim0alberca.github.io/kimsropa/">
+  <meta name="robots" content="index, follow, max-image-preview:large">
   <meta property="og:url" content="https://kim0alberca.github.io/kimsropa/">
   <script>
     if ('serviceWorker' in navigator) {
@@ -30,10 +33,46 @@
   </script>
 
   <!-- OPEN GRAPH -->
-  <meta property="og:title" content="Kimsropa - Tienda Virtual de Polos">
-  <meta property="og:description" content="Encuentra la mejor variedad de polos. ¡Pide el tuyo directamente al WhatsApp!">
-  <meta property="og:image" content="https://raw.githubusercontent.com/kim0alberca/kimsropa/main/logo.png">
+  <meta property="og:title" content="KIM'S ROPA | Polos estampados y scrunchies en Piura">
+  <meta property="og:site_name" content="KIM'S ROPA">
+  <meta property="og:locale" content="es_PE">
+  <meta property="og:description" content="Compra polos de anime, autos, motos, mujer y streetwear en KIM’S ROPA. Tallas XS a XXL, scrunchies de colores y envíos a todo el Perú. Elige tu estilo.">
+  <meta property="og:image" content="https://kim0alberca.github.io/kimsropa/logo.png">
   <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="KIM'S ROPA | Polos estampados y scrunchies en Piura">
+  <meta name="twitter:description" content="Compra polos de anime, autos, motos, mujer y streetwear en KIM’S ROPA. Tallas XS a XXL, scrunchies de colores y envíos a todo el Perú. Elige tu estilo.">
+  <meta name="twitter:image" content="https://kim0alberca.github.io/kimsropa/logo.png">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "OnlineStore",
+      "@id": "https://kim0alberca.github.io/kimsropa/#store",
+      "name": "KIM'S ROPA",
+      "url": "https://kim0alberca.github.io/kimsropa/",
+      "logo": "https://kim0alberca.github.io/kimsropa/logo.png",
+      "description": "Compra polos de anime, autos, motos, mujer y streetwear en KIM’S ROPA. Tallas XS a XXL, scrunchies de colores y envíos a todo el Perú. Elige tu estilo.",
+      "areaServed": {
+        "@type": "Country",
+        "name": "Perú"
+      }
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://kim0alberca.github.io/kimsropa/#website",
+      "url": "https://kim0alberca.github.io/kimsropa/",
+      "name": "KIM'S ROPA",
+      "alternateName": "KIMSROPA",
+      "inLanguage": "es-PE",
+      "publisher": {
+        "@id": "https://kim0alberca.github.io/kimsropa/#store"
+      }
+    }
+  ]
+}
+  </script>
 
   <style>
     * {
@@ -810,9 +849,9 @@
 <div class="app-viewport">
 
   <!-- BANNER SUPERIOR DE BIENVENIDA -->
-  <div id="welcome-banner">
-    <img src="https://raw.githubusercontent.com/kim0alberca/kimsropa/main/banner-bienvenida.jpg" alt="Bienvenida a Kimsropa">
-  </div>
+  <h1 id="welcome-banner" style="margin:0;font-size:inherit;font-weight:inherit;">
+    <img src="https://raw.githubusercontent.com/kim0alberca/kimsropa/main/banner-bienvenida.jpg" alt="KIM’S ROPA, tienda virtual de polos estampados y accesorios">
+  </h1>
 
   <section class="trust-strip" aria-label="Información de compra">
     <span>🛍️ Elige talla y color</span><span>💬 Coordina por WhatsApp</span><span>🚚 Consulta tu entrega</span>
@@ -829,7 +868,7 @@
       type="text" 
       id="search-input" 
       class="search-input" 
-      placeholder="🔍 Buscar polo por nombre..." 
+      placeholder="🔍 Buscar polos o scrunchies..." aria-label="Buscar productos por nombre" 
       onkeyup="applyFilters()"
     >
 
@@ -1284,7 +1323,7 @@
       button.setAttribute('aria-label', 'Ver colección ' + item.name);
       const img = document.createElement('img');
       img.src = item.image;
-      img.alt = 'Colección ' + item.name;
+      img.alt = (item.name === 'SCRUNCHIES' ? 'Scrunchies de colores' : 'Polos estampados - colección ' + item.name) + ' | KIM’S ROPA';
       img.loading = 'lazy';
       const label = document.createElement('span');
       label.textContent = item.name;
@@ -1341,7 +1380,8 @@
               <img 
                 src="${v.url}" 
                 id="img-${p.id}-${idx}" 
-                data-color="${v.color}" 
+                data-color="${v.color}"
+                alt="${escapeHtml(p.nombre + (v.color === 'ÚNICO' ? '' : ' - color ' + v.color) + ' | KIM’S ROPA')}" 
                 loading="lazy" decoding="async" 
                 onerror="this.src='https://via.placeholder.com/300x300?text=Producto'"
               >
