@@ -1286,7 +1286,8 @@
       });
       grid.appendChild(button);
     });
-    section.hidden = !grid.children.length;
+    const orderView = document.getElementById('order-view-container');
+    section.hidden = !grid.children.length || (orderView && orderView.classList.contains('show'));
   }
 
   function renderProducts() {
@@ -1671,6 +1672,9 @@
 
     updateCartUI();
     catalogContainer.style.display = 'none';
+    // Las portadas son para explorar productos, no para la vista del pedido.
+    const collectionsSection = document.getElementById('kims-collections');
+    if (collectionsSection) collectionsSection.hidden = true;
     orderView.classList.add('show');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
@@ -1702,6 +1706,10 @@
 
     orderView.classList.remove('show');
     catalogContainer.style.display = 'block';
+    // Al volver a comprar, recuperar las portadas si hay colecciones disponibles.
+    const collectionsSection = document.getElementById('kims-collections');
+    const collectionsGrid = document.getElementById('kims-collections-grid');
+    if (collectionsSection) collectionsSection.hidden = !(collectionsGrid && collectionsGrid.children.length);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
