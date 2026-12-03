@@ -190,7 +190,7 @@
       ctx.fillRect(0, 0, ANCHO_TICKET, lienzoBase.height);
       ctx.fillStyle = '#000000';
       ctx.textBaseline = 'alphabetic';
-      let y = 24;
+      let y = 26;
       const centro = ANCHO_TICKET / 2;
       const margen = 14;
       const anchoTexto = ANCHO_TICKET - margen * 2;
@@ -200,7 +200,7 @@
         const w = Math.min(180, logo.width);
         const h = Math.round(logo.height * (w / logo.width));
         ctx.drawImage(logo, Math.round((ANCHO_TICKET - w) / 2), y, w, h);
-        y += h + 8;
+        y += h + 10;
       }
 
       ctx.textAlign = 'center';
@@ -323,7 +323,6 @@
       y += 24;
       ctx.font = '20px Arial';
       ctx.fillText('Visítanos de nuevo', centro, y + 16);
-      // Espacio en blanco amplio al final para que el cabezal expulse el texto completo sin cortarlo
       y += 140;
 
       const lienzoFinal = document.createElement('canvas');
@@ -337,18 +336,19 @@
       const ctx = canvas.getContext('2d', { willReadFrequently: true });
       const original = ctx.getImageData(0, 0, ANCHO_TICKET, canvas.height).data;
       const filas = [];
-      // CORRECCIÓN DE ORIENTACIÓN:
-      // 1) Se recorre Y de arriba hacia abajo (y = 0 -> canvas.height - 1) para que el ticket salga en orden normal (Logo arriba, QR abajo).
-      // 2) Se mantiene X en orden directo (x = 0 -> ANCHO_TICKET - 1) con bit más significativo primero (1 << (7 - (x & 7))),
-      //    que es el formato nativo de trama de 48 bytes de la SC03h (384 px / 8 = 48 bytes).
-      //    Al haber eliminado el doble espejo (Y invertido + X sin invertir), los caracteres ya no saldrán reflejados ni de cabeza.
+      // CORRECCIÓN EXACTA DE ORIENTACIÓN DE BITS (LSB-first dentro de cada byte):
+      // En las impresoras iPrint / Cat Printer (SC03h), el bit 0 (1 << 0) es el píxel IZQUIERDO
+      // y el bit 7 (1 << 7) es el píxel DERECHO de cada grupo de 8 píxeles, mientras que los
+      // 48 bytes van de izquierda a derecha (byte 0 = izquierda, byte 47 = derecha).
+      // Al usar MSB-first (7 - (x & 7)) antes, cada bloque de 8 píxeles salía invertido en espejo
+      // produciendo letras partidas e ilegibles. Con (1 << (x & 7)), cada bloque de 8 píxeles se imprime derecho.
       for (let y = 0; y < canvas.height; y++) {
         const fila = new Uint8Array(48);
         for (let x = 0; x < ANCHO_TICKET; x++) {
           const i = (y * ANCHO_TICKET + x) * 4;
           const gris = (original[i] * 299 + original[i + 1] * 587 + original[i + 2] * 114) / 1000;
           if (gris < 160) {
-            fila[x >> 3] |= (1 << (7 - (x & 7)));
+            fila[x >> 3] |= (1 << (x & 7));
           }
         }
         filas.push(paqueteSC03h(0xA2, fila));
@@ -357,35 +357,21 @@
     }
 
     async function enviarTrabajoSC03h(caracteristica, paquetes) {
-      // CORRECCIÓN DE FLUJO BLE (Anti-desbordamiento de búfer):
-      // Cada paquete de fila 0xA2 mide exactamente 56 bytes (6 cabecera + 48 datos + 1 CRC + 1 fin).
-      // Si se fragmenta un paquete a la mitad o se envía más rápido de lo que el motor térmico avanza,
-      // la impresora pierde bytes y se produce el "desfase en zigzag" visible en el logo, textos y QR.
-      // Enviamos exactamente 2 paquetes completos (112 bytes, dentro del MTU estándar de 180-240 bytes) por escritura,
-      // respetando la confirmación BLE (writeValue) cuando esté disponible o una pausa estable de 22 ms.
-      const PAQUETES_POR_ENVIO = 2;
-      for (let i = 0; i < paquetes.length; i += PAQUETES_POR_ENVIO) {
-        const grupo = paquetes.slice(i, i + PAQUETES_POR_ENVIO);
-        const totalLen = grupo.reduce((acc, p) => acc + p.length, 0);
-        const bloque = new Uint8Array(totalLen);
-        let offset = 0;
-        for (const p of grupo) {
-          bloque.set(p, offset);
-          offset += p.length;
-        }
-
+      // Envío paquete a paquete (56 bytes por fila) con control de flujo BLE limpio
+      // para evitar pérdida de líneas o cortes en el logo y QR.
+      for (let i = 0; i < paquetes.length; i++) {
+        const bloque = paquetes[i];
         if (caracteristica.properties.write && caracteristica.writeValue) {
           await caracteristica.writeValue(bloque);
-          await esperar(12);
         } else if (caracteristica.properties.writeWithoutResponse && caracteristica.writeValueWithoutResponse) {
           await caracteristica.writeValueWithoutResponse(bloque);
-          await esperar(24);
+          await esperar(14);
         } else {
           await caracteristica.writeValue(bloque);
-          await esperar(24);
+          await esperar(14);
         }
       }
-      await esperar(1500);
+      await esperar(1200);
     }
 
     async function ejecutarImpresionBluetooth() {
@@ -434,15 +420,14 @@
         const canvasTicket = await crearImagenTicketSC03h(pedidoActualParaImprimir);
         const filas = imagenAFilasSC03h(canvasTicket);
 
-        // Secuencia limpia de inicialización SC03h + filas + avance final de papel (0xA1)
         const paquetes = [
           paqueteSC03h(0xA3, [0x00]),        // Despertar impresora
           paqueteSC03h(0xA4, [0x33]),        // Calidad de impresión
           paqueteSC03h(0xAF, [0x70, 0x44]),  // Energía térmica / densidad
-          paqueteSC03h(0xBE, [0x00]),        // Modo imagen monocromática (1 bit)
+          paqueteSC03h(0xBE, [0x00]),        // Modo imagen monocromática
           paqueteSC03h(0xBD, [0x19]),        // Velocidad de avance estable
           ...filas,
-          paqueteSC03h(0xA1, [0x30, 0x00]),  // Avance final de papel para no cortar el pie
+          paqueteSC03h(0xA1, [0x30, 0x00]),  // Avance final de papel
           paqueteSC03h(0xA3, [0x00])         // Finalizar trabajo
         ];
 
