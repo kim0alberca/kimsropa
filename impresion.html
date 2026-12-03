@@ -1,989 +1,483 @@
 <!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>KIMSROPA | Impresión</title><style>body{font:16px system-ui;background:#101010;color:white;margin:16px}main{max-width:420px;margin:auto}h1{color:#d9ff00;font-size:23px}#ticket-preview-box{background:white;color:black;padding:14px;border-radius:8px}button{width:100%;padding:15px;margin-top:12px;background:#1769df;color:white;border:0;border-radius:8px;font-weight:bold}button:disabled{opacity:.5}#estado{overflow-wrap:anywhere}#ticket-preview-box{box-sizing:border-box;width:100%;max-width:380px;margin:auto}#ticket-preview-box td:last-child{white-space:nowrap}#ticket-modal .btn-modal-print{display:block;min-height:48px;max-width:380px;margin:12px auto 0;font-size:16px}</style></head><body><main><h1>KIMSROPA · Impresión</h1><p id="estado" role="status">Esperando ticket del panel privado…</p><section id="manual"><p>Si el ticket no llega automáticamente, copia el ticket desde el panel privado y pégalo aquí.</p><textarea id="manual-data" rows="4" style="width:100%;box-sizing:border-box" aria-label="Pegar datos del ticket"></textarea><button onclick="cargarManual()">Cargar ticket copiado</button></section><div id="ticket-modal" style="display:none"><div id="ticket-preview-box"></div><button class="btn-modal-print" onclick="imprimir()">🖨️ Imprimir Bluetooth Directo</button></div></main><script>let pedidoActualParaImprimir=null;
-
     const kimsEsc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;", "\"":"&quot;", "'":"&#39;"}[c]));
-
     function kimsDatosCliente(clienteRaw, telefonoRaw, dniRaw) {
-
       let nombre = String(clienteRaw ?? '').trim();
-
       let telefono = String(telefonoRaw ?? '').replace(/\D/g, '');
-
       let dni = String(dniRaw ?? '').replace(/\D/g, '');
 
-
-
       const piezas = nombre.split(/\s+[-–—|]\s+/).map(x => x.trim()).filter(Boolean);
-
       if (piezas.length > 1) {
-
         const resto = [piezas[0]];
-
         for (let i = 1; i < piezas.length; i++) {
-
           const parte = piezas[i];
-
           const telMatch = parte.match(/^(?:\+?51[\s-]*)?(9\d{8})$/);
-
           const dniMatch = parte.match(/^DNI\s*[:#-]?\s*(\d{8})$/i);
-
           if (telMatch) {
-
             if (!telefono) telefono = telMatch[1];
-
           } else if (dniMatch) {
-
             if (!dni) dni = dniMatch[1];
-
           } else {
-
             resto.push(parte);
-
           }
-
         }
-
         nombre = resto.join(' - ');
-
       }
-
-
 
       nombre = nombre.replace(/(?:^|[;,\s])DNI\s*[:#-]?\s*(\d{8})(?=$|[;,\s])/gi, (texto, numero) => {
-
         if (!dni) dni = numero;
-
         return ' ';
-
       });
-
       nombre = nombre.replace(/(?:^|[;,\s])(?:Celular|Tel[eé]fono|WhatsApp)\s*[:#-]?\s*(?:\+?51\s*)?(9\d{8})(?=$|[;,\s])/gi, (texto, numero) => {
-
         if (!telefono) telefono = numero;
-
         return ' ';
-
       });
-
-
 
       nombre = nombre.replace(/\s*[-–—|]\s*(?:\+?51\s*)?(9\d{8})\s*$/g, (texto, numero) => {
-
         if (!telefono) telefono = numero;
-
         return '';
-
       });
-
       nombre = nombre.replace(/\s+/g, ' ').replace(/^[\s,;|–—-]+|[\s,;|–—-]+$/g, '').trim();
-
       return { nombre: nombre || 'No registrado', telefono: telefono || '', dni: dni || '' };
-
     }
-
-
 
     function kimsTieneCupon(ped) {
-
       const codigo = String(ped?.cuponGenerado ?? "").trim();
-
       return !!ped && ped.estado === "PAGADO" && !!codigo && codigo !== "-" && codigo.toLowerCase() !== "null" && codigo.toLowerCase() !== "undefined";
-
     }
-
-
 
     function verTicket(idPedido) {
-
       const ped = pedidoActualParaImprimir;
-
       if (!ped) return;
-
       
-
       const clienteTicket = kimsDatosCliente(ped.cliente, ped.telefono, ped.dni);
-
       pedidoActualParaImprimir = { ...ped, cliente: clienteTicket.nombre, telefono: clienteTicket.telefono, dni: clienteTicket.dni };
 
-
-
       let itemsHtml = "";
-
       ped.items.forEach(it => {
-
         let detalleVar = it.variante ? it.variante : `Talla: ${it.talla} | Color: ${it.color}`;
-
         itemsHtml += `
-
           <tr>
-
             <td style="text-align: center; padding: 3px 0; vertical-align: top;">${it.cantidad}</td>
-
             <td style="padding: 3px 0;">${kimsEsc(it.nombre)}<br><span style="font-size: 10px; color: #555;">${kimsEsc(detalleVar)}</span></td>
-
             <td style="text-align: right; padding: 3px 0; vertical-align: top;">S/ ${it.subtotal.toFixed(2)}</td>
-
           </tr>
-
         `;
-
       });
-
-
 
       const previewBox = document.getElementById("ticket-preview-box");
-
       previewBox.innerHTML = `
-
         <div style="text-align: center; margin-bottom: 6px;">
-
           <img src="https://kim0alberca.github.io/kimsropa/logo.png" alt="Logo Tienda" style="width: 80px; height: auto; display: inline-block;" />
-
           <h3 style="margin: 2px 0 0 0; font-size: 14px;">KIM'S ROPA</h3>
-
           <p style="font-size: 10px; margin: 2px 0;">Piura, Perú</p>
-
         </div>
-
         <div style="border-bottom: 1px dashed #000; margin: 6px 0;"></div>
-
         <p style="font-size: 11px; margin: 2px 0;"><strong>ID:</strong> ${kimsEsc(ped.idPedido)}</p>
-
         <p style="font-size: 11px; margin: 2px 0;"><strong>Fecha:</strong> ${kimsEsc(ped.fecha)}</p>
-
         <p style="font-size: 11px; margin: 2px 0;"><strong>Cliente:</strong> ${kimsEsc(clienteTicket.nombre)}</p>
-
         <p style="font-size: 11px; margin: 2px 0;"><strong>Celular:</strong> ${kimsEsc(clienteTicket.telefono || 'No registrado')}</p>
-
         <p style="font-size: 11px; margin: 2px 0;"><strong>DNI:</strong> ${kimsEsc(clienteTicket.dni || 'No registrado')}</p>
-
         <p style="font-size: 11px; margin: 2px 0;"><strong>Pago:</strong> ${kimsEsc(ped.pago)}</p>
-
         <div style="border-bottom: 1px dashed #000; margin: 6px 0;"></div>
-
         <table style="width: 100%; font-size: 11px; border-collapse: collapse;">
-
           <thead>
-
             <tr style="border-bottom: 1px solid #000;">
-
               <th style="width: 15%; text-align: center;">CANT</th>
-
               <th style="width: 55%;">PRODUCTO</th>
-
               <th style="width: 30%; text-align: right;">TOTAL</th>
-
             </tr>
-
           </thead>
-
           <tbody>${itemsHtml}</tbody>
-
         </table>
-
         <div style="border-bottom: 1px dashed #000; margin: 6px 0;"></div>
-
         ${ped.descuento > 0 ? `<p style="text-align:right;font-size:11px">Descuento aplicado: ${Math.round(ped.descuento*100)}%</p>` : ''}
-
         <div style="text-align: right; font-size: 13px; font-weight: bold;">
-
           TOTAL: S/ ${ped.totalPedido.toFixed(2)}
-
         </div>
-
         <div style="border-bottom: 1px dashed #000; margin: 6px 0;"></div>
-
         <div style="text-align: center; font-size: 10px; margin-top: 8px;">
-
           ${kimsTieneCupon(ped) ? `<p style="margin: 2px 0;"><strong>CÓDIGO DE DESCUENTO:</strong> ${kimsEsc(ped.cuponGenerado)}</p>` : ""}
-
           <p style="margin: 6px 0 4px 0;"><strong>¡ESCANEA PARA VISITAR LA TIENDA!</strong></p>
-
           <div style="display: inline-block; background: #fff; padding: 4px; margin: 4px 0;">
-
             <img src="https://kim0alberca.github.io/kimsropa/qr-tienda.png" alt="QR Tienda" style="width: 110px; height: 110px; display: block;" />
-
           </div>
-
           <p style="margin: 4px 0 2px 0;">¡Gracias por tu compra!</p>
-
           <p style="margin: 2px 0;">Visítanos de nuevo</p>
-
         </div>
-
       `;
 
-
-
       const imprimirBtn = document.querySelector('#ticket-modal .btn-modal-print');
-
       if (imprimirBtn) { imprimirBtn.disabled = ped.estado !== "PAGADO"; imprimirBtn.title = ped.estado !== "PAGADO" ? "Confirma el pago antes de imprimir" : ""; }
-
       document.getElementById("ticket-modal").style.display = "block";
-
     }
-
-
-
-    function cerrarModal() {
-
-      document.getElementById("estado").textContent = "Ticket enviado. Puedes cerrar esta pestaña.";
-
-    }
-
-
 
     // IMPRESIÓN DIRECTA PARA SC03h / iPrint (BLE AE30)
-
     const IPRINT_SERVICE = '0000ae30-0000-1000-8000-00805f9b34fb';
-
     const IPRINT_WRITE = '0000ae01-0000-1000-8000-00805f9b34fb';
-
     const IPRINT_NOTIFY = '0000ae02-0000-1000-8000-00805f9b34fb';
-
     const IPRINT_SERVICES_EXTRA = [
-
       '0000ae00-0000-1000-8000-00805f9b34fb',
-
       '0000ff00-0000-1000-8000-00805f9b34fb',
-
       '0000ab00-0000-1000-8000-00805f9b34fb'
-
     ];
-
     const ANCHO_TICKET = 384;
 
-
-
     function crc8SC03h(datos) {
-
       let crc = 0;
-
       for (const byte of datos) {
-
         crc ^= byte;
-
         for (let i = 0; i < 8; i++) {
-
           crc = (crc & 0x80) ? ((crc << 1) ^ 0x07) & 0xFF : (crc << 1) & 0xFF;
-
         }
-
       }
-
       return crc;
-
     }
-
-
 
     function paqueteSC03h(opcode, payload) {
-
       const datos = Array.from(payload);
-
       const n = datos.length;
-
       return new Uint8Array([
-
         0x51, 0x78, opcode, 0x00, n & 0xFF, (n >> 8) & 0xFF,
-
         ...datos, crc8SC03h(datos), 0xFF
-
       ]);
-
     }
-
-
 
     function esperar(ms) {
-
       return new Promise(resolve => setTimeout(resolve, ms));
-
     }
-
-
 
     function cargarImagenTicket(url) {
-
       return new Promise(resolve => {
-
         const img = new Image();
-
         img.crossOrigin = 'Anonymous';
-
         img.onload = () => resolve(img);
-
         img.onerror = () => resolve(null);
-
         img.src = url;
-
       });
-
     }
-
-
 
     function dibujarTextoAjustado(ctx, texto, x, y, anchoMax, altoLinea, alineacion) {
-
       const palabras = String(texto ?? '').split(/\s+/);
-
       let linea = '';
-
       const lineas = [];
-
       for (const palabra of palabras) {
-
         const prueba = linea ? linea + ' ' + palabra : palabra;
-
         if (ctx.measureText(prueba).width > anchoMax && linea) {
-
           lineas.push(linea);
-
           linea = palabra;
-
         } else {
-
           linea = prueba;
-
         }
-
       }
-
       if (linea) lineas.push(linea);
-
       ctx.textAlign = alineacion || 'left';
-
       for (const textoLinea of lineas) {
-
         ctx.fillText(textoLinea, x, y);
-
         y += altoLinea;
-
       }
-
       ctx.textAlign = 'left';
-
       return y;
-
     }
-
-
 
     async function crearImagenTicketSC03h(ped) {
-
       const lienzoBase = document.createElement('canvas');
-
       lienzoBase.width = ANCHO_TICKET;
-
       lienzoBase.height = 6000;
-
       const ctx = lienzoBase.getContext('2d', { willReadFrequently: true });
-
       if (!ctx) throw new Error('No se pudo preparar la imagen del ticket.');
 
-
-
       ctx.fillStyle = '#FFFFFF';
-
       ctx.fillRect(0, 0, ANCHO_TICKET, lienzoBase.height);
-
       ctx.fillStyle = '#000000';
-
       ctx.textBaseline = 'alphabetic';
-
       let y = 24;
-
       const centro = ANCHO_TICKET / 2;
-
       const margen = 14;
-
       const anchoTexto = ANCHO_TICKET - margen * 2;
 
-
-
       const logo = await cargarImagenTicket('https://kim0alberca.github.io/kimsropa/logo.png');
-
       if (logo) {
-
         const w = Math.min(180, logo.width);
-
-        const h = logo.height * (w / logo.width);
-
-        ctx.drawImage(logo, (ANCHO_TICKET - w) / 2, y, w, h);
-
+        const h = Math.round(logo.height * (w / logo.width));
+        ctx.drawImage(logo, Math.round((ANCHO_TICKET - w) / 2), y, w, h);
         y += h + 8;
-
       }
 
-
-
       ctx.textAlign = 'center';
-
       ctx.font = 'bold 28px Arial';
-
       ctx.fillText("KIM'S ROPA", centro, y + 20);
-
       y += 28;
-
       ctx.font = '20px Arial';
-
       ctx.fillText('Piura, Perú', centro, y + 15);
-
-      y += 24;
-
-
+      y += 26;
 
       const linea = () => {
-
         ctx.beginPath();
-
-        ctx.setLineDash([5, 4]);
-
+        ctx.setLineDash([6, 4]);
         ctx.moveTo(margen, y);
-
         ctx.lineTo(ANCHO_TICKET - margen, y);
-
         ctx.strokeStyle = '#000000';
-
         ctx.lineWidth = 2;
-
         ctx.stroke();
-
         ctx.setLineDash([]);
-
-        y += 16;
-
+        y += 14;
       };
-
       linea();
-
-
 
       ctx.textAlign = 'left';
-
       const campos = [
-
         ['ID:', ped.idPedido],
-
         ['Fecha:', ped.fecha],
-
         ['Cliente:', ped.cliente],
-
         ['Celular:', ped.telefono || 'No registrado'],
-
         ['DNI:', ped.dni || 'No registrado'],
-
         ['Pago:', ped.pago]
-
       ];
-
       for (const [etiqueta, valor] of campos) {
-
         ctx.font = 'bold 22px Arial';
-
         ctx.fillText(etiqueta, margen, y + 16);
-
         const anchoEtiqueta = ctx.measureText(etiqueta + ' ').width;
-
         ctx.font = '21px Arial';
-
         y = dibujarTextoAjustado(ctx, valor, margen + anchoEtiqueta, y + 16,
-
-          anchoTexto - anchoEtiqueta, 25, 'left');
-
-        y += 3;
-
+          anchoTexto - anchoEtiqueta, 26, 'left');
+        y += 2;
       }
-
       linea();
-
-
 
       ctx.font = 'bold 20px Arial';
-
       ctx.textAlign = 'left';
-
       ctx.fillText('CANT', margen + 2, y + 15);
-
       ctx.fillText('PRODUCTO', 86, y + 15);
-
       ctx.textAlign = 'right';
-
       ctx.fillText('TOTAL', ANCHO_TICKET - margen, y + 15);
-
       y += 22;
-
       ctx.beginPath();
-
       ctx.lineWidth = 2;
-
       ctx.moveTo(margen, y);
-
       ctx.lineTo(ANCHO_TICKET - margen, y);
-
       ctx.stroke();
-
       y += 18;
 
-
-
       for (const item of ped.items) {
-
         ctx.textAlign = 'left';
-
         ctx.font = '21px Arial';
-
         ctx.fillText(String(item.cantidad), margen + 14, y + 15);
-
+        ctx.font = 'bold 21px Arial';
         ctx.fillText(String(item.nombre || ''), 86, y + 15);
-
         ctx.textAlign = 'right';
-
+        ctx.font = '21px Arial';
         ctx.fillText('S/ ' + Number(item.subtotal).toFixed(2), ANCHO_TICKET - margen, y + 15);
-
         y += 22;
-
         ctx.textAlign = 'left';
-
         ctx.fillStyle = '#222222';
-
         ctx.font = '19px Arial';
-
         const detalle = item.variante ? item.variante : `Talla: ${item.talla || '-'} / ${item.color || '-'}`;
-
         y = dibujarTextoAjustado(ctx, detalle, 86, y + 12, ANCHO_TICKET - 100, 22, 'left');
-
         ctx.fillStyle = '#000000';
-
         y += 8;
-
       }
 
-
-
       linea();
-
       if (Number(ped.descuento) > 0) {
-
         ctx.textAlign = 'right';
-
         ctx.font = '20px Arial';
-
         ctx.fillText('Descuento aplicado: ' + Math.round(ped.descuento * 100) + '%', ANCHO_TICKET - margen, y + 14);
-
         y += 24;
-
       }
-
       ctx.textAlign = 'right';
-
       ctx.font = 'bold 25px Arial';
-
-      ctx.fillText('TOTAL: S/ ' + Number(ped.totalPedido).toFixed(2), ANCHO_TICKET - margen, y + 20);
-
+      ctx.fillText('TOTAL: S/ ' + Number(ped.totalPedido).toFixed(2), ANCHO_TICKET - margen, y + 21);
       y += 32;
-
       linea();
-
-
 
       ctx.textAlign = 'center';
-
       if (kimsTieneCupon(ped)) {
-
         ctx.font = 'bold 19px Arial';
-
         ctx.fillText('CÓDIGO DE DESCUENTO: ' + ped.cuponGenerado, centro, y + 15);
-
         y += 26;
-
       }
-
-      ctx.font = 'bold 19px Arial';
-
+      ctx.font = 'bold 18px Arial';
       ctx.fillText('¡ESCANEA PARA VISITAR LA TIENDA!', centro, y + 15);
-
-      y += 26;
-
-
+      y += 24;
 
       const qr = await cargarImagenTicket('https://kim0alberca.github.io/kimsropa/qr-tienda.png');
-
       if (qr) {
-
         const qrW = 220;
-
         const qrRatio = qr.height / qr.width;
-
         const qrH = Math.round(qrW * qrRatio);
-
         ctx.fillStyle = '#FFFFFF';
-
-        ctx.fillRect((ANCHO_TICKET - qrW) / 2 - 4, y - 2, qrW + 8, qrH + 8);
-
+        ctx.fillRect(Math.round((ANCHO_TICKET - qrW) / 2) - 4, y - 2, qrW + 8, qrH + 8);
         ctx.imageSmoothingEnabled = false;
-
-        ctx.drawImage(qr, (ANCHO_TICKET - qrW) / 2, y, qrW, qrH);
-
+        ctx.drawImage(qr, Math.round((ANCHO_TICKET - qrW) / 2), y, qrW, qrH);
         ctx.imageSmoothingEnabled = true;
-
-        y += qrH + 22;
-
+        y += qrH + 18;
       } else {
-
-        ctx.font = '16px Arial';
-
+        ctx.font = '14px Arial';
         ctx.fillText('(QR no disponible)', centro, y + 14);
-
         y += 24;
-
       }
 
-
-
-      // Texto debajo del QR con margen inferior extra para evitar cortes al arrancar el papel
-
-      ctx.font = '21px Arial';
-
+      ctx.fillStyle = '#000000';
+      ctx.font = 'bold 20px Arial';
       ctx.fillText('¡Gracias por tu compra!', centro, y + 16);
-
-      y += 26;
-
+      y += 24;
+      ctx.font = '20px Arial';
       ctx.fillText('Visítanos de nuevo', centro, y + 16);
-
-      y += 110; // Espacio en blanco suficiente para que el cabezal expulse todo el texto
-
-
+      // Espacio en blanco amplio al final para que el cabezal expulse el texto completo sin cortarlo
+      y += 140;
 
       const lienzoFinal = document.createElement('canvas');
-
       lienzoFinal.width = ANCHO_TICKET;
-
       lienzoFinal.height = Math.max(1, Math.ceil(y));
-
       lienzoFinal.getContext('2d').drawImage(lienzoBase, 0, 0);
-
       return lienzoFinal;
-
     }
-
-
 
     function imagenAFilasSC03h(canvas) {
-
       const ctx = canvas.getContext('2d', { willReadFrequently: true });
-
       const original = ctx.getImageData(0, 0, ANCHO_TICKET, canvas.height).data;
-
       const filas = [];
-
-      
-
-      // CORRECCIÓN DEL EFECTO ESPEJO:
-
-      // Esta variante SC03h recorre las filas de abajo hacia arriba (y invertido)
-
-      // Y también lee los píxeles de derecha a izquierda (x invertido).
-
-      // Al invertir ambos ejes, el ticket sale totalmente derecho y legible.
-
-      for (let y = canvas.height - 1; y >= 0; y--) {
-
+      // CORRECCIÓN DE ORIENTACIÓN:
+      // 1) Se recorre Y de arriba hacia abajo (y = 0 -> canvas.height - 1) para que el ticket salga en orden normal (Logo arriba, QR abajo).
+      // 2) Se mantiene X en orden directo (x = 0 -> ANCHO_TICKET - 1) con bit más significativo primero (1 << (7 - (x & 7))),
+      //    que es el formato nativo de trama de 48 bytes de la SC03h (384 px / 8 = 48 bytes).
+      //    Al haber eliminado el doble espejo (Y invertido + X sin invertir), los caracteres ya no saldrán reflejados ni de cabeza.
+      for (let y = 0; y < canvas.height; y++) {
         const fila = new Uint8Array(48);
-
         for (let x = 0; x < ANCHO_TICKET; x++) {
-
-          const xInvertido = ANCHO_TICKET - 1 - x;
-
-          const i = (y * ANCHO_TICKET + xInvertido) * 4;
-
+          const i = (y * ANCHO_TICKET + x) * 4;
           const gris = (original[i] * 299 + original[i + 1] * 587 + original[i + 2] * 114) / 1000;
-
-          if (gris < 175) {
-
+          if (gris < 160) {
             fila[x >> 3] |= (1 << (7 - (x & 7)));
-
           }
-
         }
-
         filas.push(paqueteSC03h(0xA2, fila));
-
       }
-
       return filas;
-
     }
-
-
 
     async function enviarTrabajoSC03h(caracteristica, paquetes) {
-
-      // Envío controlado por paquetes completos para evitar desincronización de líneas
-
-      // y saturación del búfer Bluetooth de la SC03h.
-
-      const bloques = [];
-
-      let bloqueActual = [];
-
-      let tamActual = 0;
-
-
-
-      for (const p of paquetes) {
-
-        // Límite seguro de 160 bytes por escritura BLE (múltiplo exacto de paquetes de 56 bytes)
-
-        if (tamActual + p.length > 160 && bloqueActual.length > 0) {
-
-          bloques.push(bloqueActual);
-
-          bloqueActual = [];
-
-          tamActual = 0;
-
-        }
-
-        bloqueActual.push(p);
-
-        tamActual += p.length;
-
-      }
-
-      if (bloqueActual.length > 0) bloques.push(bloqueActual);
-
-
-
-      for (let b = 0; b < bloques.length; b++) {
-
-        const lista = bloques[b];
-
-        const total = lista.reduce((acc, p) => acc + p.length, 0);
-
-        const buffer = new Uint8Array(total);
-
+      // CORRECCIÓN DE FLUJO BLE (Anti-desbordamiento de búfer):
+      // Cada paquete de fila 0xA2 mide exactamente 56 bytes (6 cabecera + 48 datos + 1 CRC + 1 fin).
+      // Si se fragmenta un paquete a la mitad o se envía más rápido de lo que el motor térmico avanza,
+      // la impresora pierde bytes y se produce el "desfase en zigzag" visible en el logo, textos y QR.
+      // Enviamos exactamente 2 paquetes completos (112 bytes, dentro del MTU estándar de 180-240 bytes) por escritura,
+      // respetando la confirmación BLE (writeValue) cuando esté disponible o una pausa estable de 22 ms.
+      const PAQUETES_POR_ENVIO = 2;
+      for (let i = 0; i < paquetes.length; i += PAQUETES_POR_ENVIO) {
+        const grupo = paquetes.slice(i, i + PAQUETES_POR_ENVIO);
+        const totalLen = grupo.reduce((acc, p) => acc + p.length, 0);
+        const bloque = new Uint8Array(totalLen);
         let offset = 0;
-
-        for (const p of lista) {
-
-          buffer.set(p, offset);
-
+        for (const p of grupo) {
+          bloque.set(p, offset);
           offset += p.length;
-
         }
 
-
-
-        if (caracteristica.properties.writeWithoutResponse && caracteristica.writeValueWithoutResponse) {
-
-          await caracteristica.writeValueWithoutResponse(buffer);
-
+        if (caracteristica.properties.write && caracteristica.writeValue) {
+          await caracteristica.writeValue(bloque);
+          await esperar(12);
+        } else if (caracteristica.properties.writeWithoutResponse && caracteristica.writeValueWithoutResponse) {
+          await caracteristica.writeValueWithoutResponse(bloque);
+          await esperar(24);
         } else {
-
-          await caracteristica.writeValue(buffer);
-
+          await caracteristica.writeValue(bloque);
+          await esperar(24);
         }
-
-
-
-        // Pausa breve cada bloque y pausa mayor cada 40 bloques para vaciar el búfer térmico
-
-        if (b > 0 && b % 40 === 0) {
-
-          await esperar(120);
-
-        } else {
-
-          await esperar(14);
-
-        }
-
       }
-
       await esperar(1500);
-
     }
-
-
 
     async function ejecutarImpresionBluetooth() {
-
       if (pedidoActualParaImprimir && pedidoActualParaImprimir.estado !== 'PAGADO') {
-
         alert('Primero confirma el pago antes de imprimir el ticket de venta.'); return;
-
       }
-
       if (!pedidoActualParaImprimir) return;
-
       if (!navigator.bluetooth) {
-
         alert('Tu navegador no permite Bluetooth BLE. Abre esta página en Chrome para Android.'); return;
-
       }
-
-
 
       let device = null;
-
       try {
-
         document.getElementById('estado').textContent = 'Buscando impresora SC03h…';
-
         device = await navigator.bluetooth.requestDevice({
-
           filters: [{ namePrefix: 'SC03h' }],
-
           optionalServices: [IPRINT_SERVICE, ...IPRINT_SERVICES_EXTRA]
-
         });
 
-
-
         document.getElementById('estado').textContent = 'Conectando con ' + (device.name || 'la impresora') + '…';
-
         const server = await device.gatt.connect();
 
-
-
         const serviciosDetectados = await server.getPrimaryServices();
-
         const listaServicios = serviciosDetectados.map(s => s.uuid.toLowerCase());
-
         const servicio = serviciosDetectados.find(s => s.uuid.toLowerCase() === IPRINT_SERVICE);
 
-
-
         if (!servicio) {
-
           const detalle = listaServicios.length ? listaServicios.join(', ') : 'el dispositivo no publicó servicios GATT';
-
-          throw new Error('El dispositivo se conectó, pero NO ofrece el servicio iPrint AE30. Servicios detectados: ' + detalle);
-
+          throw new Error('El dispositivo se conectó, pero NO ofrece el servicio iPrint AE30 requerido. Servicios: ' + detalle);
         }
-
-
 
         const caracteristicas = await servicio.getCharacteristics();
-
         const escritura = caracteristicas.find(c => c.uuid.toLowerCase() === IPRINT_WRITE);
-
         const notificaciones = caracteristicas.find(c => c.uuid.toLowerCase() === IPRINT_NOTIFY);
 
-
-
         if (!escritura || !(escritura.properties.write || escritura.properties.writeWithoutResponse)) {
-
-          throw new Error('No se encontró la característica de escritura AE01.');
-
+          throw new Error('Se encontró AE30, pero no la característica de escritura AE01.');
         }
-
-
 
         if (notificaciones && (notificaciones.properties.notify || notificaciones.properties.indicate)) {
-
           await notificaciones.startNotifications();
-
           notificaciones.addEventListener('characteristicvaluechanged', () => {});
-
         }
 
-
-
         document.getElementById('estado').textContent = 'Preparando ticket para impresión…';
-
         const canvasTicket = await crearImagenTicketSC03h(pedidoActualParaImprimir);
-
         const filas = imagenAFilasSC03h(canvasTicket);
 
-        
-
+        // Secuencia limpia de inicialización SC03h + filas + avance final de papel (0xA1)
         const paquetes = [
-
-          paqueteSC03h(0xA3, [0x00]),                 // Despertar impresora
-
-          paqueteSC03h(0xA4, [0x33]),                 // Calidad estándar
-
-          paqueteSC03h(0xAF, [0x70, 0x44]),           // Densidad térmica óptima
-
-          paqueteSC03h(0xBE, [0x00]),                 // Modo imagen monocromática
-
-          paqueteSC03h(0xBD, [0x20]),                 // Velocidad estable (evita distorsión)
-
+          paqueteSC03h(0xA3, [0x00]),        // Despertar impresora
+          paqueteSC03h(0xA4, [0x33]),        // Calidad de impresión
+          paqueteSC03h(0xAF, [0x70, 0x44]),  // Energía térmica / densidad
+          paqueteSC03h(0xBE, [0x00]),        // Modo imagen monocromática (1 bit)
+          paqueteSC03h(0xBD, [0x19]),        // Velocidad de avance estable
           ...filas,
-
-          paqueteSC03h(0xA1, [0x40, 0x00])            // Comando real de avance de papel (Feed) al finalizar
-
+          paqueteSC03h(0xA1, [0x30, 0x00]),  // Avance final de papel para no cortar el pie
+          paqueteSC03h(0xA3, [0x00])         // Finalizar trabajo
         ];
 
-
-
         document.getElementById('estado').textContent = 'Enviando ticket a ' + (device.name || 'la impresora') + '…';
-
         await enviarTrabajoSC03h(escritura, paquetes);
-
         document.getElementById('estado').textContent = '¡Ticket enviado! Revisa la impresión.';
-
         alert('¡Ticket enviado a la impresora SC03h!');
-
       } catch (err) {
-
         console.warn('Error Bluetooth SC03h:', err);
-
         let mensaje = err.message || String(err);
-
-        if (err.name === 'NotFoundError') mensaje = 'No se encontró la impresora. Apágala y enciéndela de nuevo.';
-
-        if (err.name === 'NetworkError') mensaje = 'No se pudo conectar. Cierra la app iPrint antes de imprimir desde aquí.';
-
-        if (err.name === 'SecurityError') mensaje = 'Bluetooth requiere abrir la página mediante HTTPS en Chrome.';
-
+        if (err.name === 'NotFoundError') mensaje = 'No se encontró la impresora Bluetooth. Apaga y enciende la impresora y vuelve a seleccionarla.';
+        if (err.name === 'NetworkError') mensaje = 'No se pudo conectar. Cierra iPrint antes de conectar desde la página y vuelve a intentar.';
+        if (err.name === 'SecurityError') mensaje = 'Bluetooth requiere abrir la página mediante HTTPS y usar Chrome compatible.';
         document.getElementById('estado').textContent = 'Error Bluetooth: ' + err.name + ': ' + mensaje;
-
         alert('No se pudo imprimir: ' + mensaje);
-
       }
-
     }
-
-
 
 async function imprimir(){const btn=document.querySelector('.btn-modal-print');btn.disabled=true;try{await ejecutarImpresionBluetooth();}finally{btn.disabled=false;}}
 
-
-
 function cargarTicket(p){
-
  if(!p || p.estado!=='PAGADO' || !Array.isArray(p.items) || !Number.isFinite(p.totalPedido) || !p.items.every(i=>i && Number.isFinite(i.subtotal) && Number.isFinite(i.cantidad))) throw Error('Ticket inválido o no pagado.');
-
  pedidoActualParaImprimir=p;
-
  try{verTicket(p.idPedido);}catch(e){pedidoActualParaImprimir=null;throw e;}
 
-
-
  document.getElementById('manual-data').value='';document.getElementById('manual').hidden=true;
-
  document.getElementById('estado').textContent='Ticket recibido. Enciende tu impresora y pulsa Imprimir.';
-
 }
-
 function cargarManual(){try{const raw=document.getElementById('manual-data').value.trim();if(!raw)throw Error('Primero pega el ticket copiado.');cargarTicket(JSON.parse(raw));}catch(e){document.getElementById('estado').textContent='No se pudo cargar: '+e.message;}}
-
 const fragmento=location.hash;
-
 if(fragmento){
-
   history.replaceState(null,'',location.pathname+location.search);
-
 }
-
 try {
-
   if(!fragmento.startsWith('#ticket=')) throw Error('Abre el ticket desde Ver / Imprimir del panel privado.');
-
   cargarTicket(JSON.parse(decodeURIComponent(fragmento.slice(8))));
-
 } catch(e){document.getElementById('estado').textContent='No se pudo cargar: '+e.message;}
-
 </script></body></html>
