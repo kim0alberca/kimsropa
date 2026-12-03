@@ -181,158 +181,310 @@
       });
     }
 
-    // IMPRESIÓN BLUETOOTH DIRECTA CON LOGO Y QR INCLUIDOS
-    async function ejecutarImpresionBluetooth() {
-      if (pedidoActualParaImprimir && pedidoActualParaImprimir.estado !== "PAGADO") { alert("Primero confirma el pago antes de imprimir el ticket de venta."); return; }
-      if (!pedidoActualParaImprimir) return;
-      const ped = pedidoActualParaImprimir;
+    // IMPRESIÓN DIRECTA PARA SC03h / iPrint (BLE AE30)
+    // Conserva el ticket visual y lo convierte a imagen térmica de 384 puntos.
+    const IPRINT_SERVICE = '0000ae30-0000-1000-8000-00805f9b34fb';
+    const IPRINT_WRITE = '0000ae01-0000-1000-8000-00805f9b34fb';
+    const IPRINT_NOTIFY = '0000ae02-0000-1000-8000-00805f9b34fb';
+    const ANCHO_TICKET = 384;
 
-      if (!('bluetooth' in navigator)) {
-        alert("⚠️ Tu navegador no soporta Web Bluetooth. Usa Google Chrome en Android.");
-        return;
+    function crc8SC03h(datos) {
+      let crc = 0;
+      for (const byte of datos) {
+        crc ^= byte;
+        for (let i = 0; i < 8; i++) {
+          crc = (crc & 0x80) ? ((crc << 1) ^ 0x07) & 0xFF : (crc << 1) & 0xFF;
+        }
       }
-
-      try {
-        const device = await navigator.bluetooth.requestDevice({
-          acceptAllDevices: true,
-          optionalServices: [
-            '000018f0-0000-1000-8000-00805f9b34fb',
-            '00001101-0000-1000-8000-00805f9b34fb',
-            '49535343-fe7d-4ae5-8fa9-9fafd205e455',
-            '0000ff00-0000-1000-8000-00805f9b34fb',
-            '0000fee7-0000-1000-8000-00805f9b34fb',
-            '0000ffe0-0000-1000-8000-00805f9b34fb'
-          ]
-        });
-
-        const server = await device.gatt.connect();
-        const services = await server.getPrimaryServices();
-        let targetCharacteristic = null;
-
-        for (const service of services) {
-          const characteristics = await service.getCharacteristics();
-          for (const char of characteristics) {
-            if (char.properties.write || char.properties.writeWithoutResponse) {
-              targetCharacteristic = char;
-              break;
-            }
-          }
-          if (targetCharacteristic) break;
-        }
-
-        if (!targetCharacteristic) {
-          throw new Error("No se encontró una característica de escritura válida en la impresora.");
-        }
-
-        let esc = '\x1B';
-        let gs = '\x1D';
-        let reset = esc + '@';
-        let center = esc + 'a' + '\x01';
-        let left = esc + 'a' + '\x00';
-        let right = esc + 'a' + '\x02';
-        let boldOn = esc + 'E' + '\x01';
-        let boldOff = esc + 'E' + '\x00';
-        let doubleSize = gs + '!' + '\x11'; 
-        let normalSize = gs + '!' + '\x00';
-
-        // 1. Obtener imagen del logo en binario
-        let logoBytes = await obtenerComandosImagen("logo.png");
-
-        // 2. Texto de encabezado y datos
-        let dataHeader = reset + center;
-        dataHeader += doubleSize + boldOn + "KIM'S ROPA\n" + normalSize;
-        dataHeader += "Piura, Peru\n";
-        dataHeader += boldOn + "WhatsApp: +51 968 495 402\n" + boldOff;
-        dataHeader += "--------------------------------\n";
-        
-        dataHeader += center + boldOn + "*** TICKET DE VENTA ***\n" + boldOff;
-        dataHeader += left;
-        dataHeader += "ID Pedido: " + ped.idPedido + "\n";
-        dataHeader += "Fecha: " + ped.fecha + "\n";
-        dataHeader += "Cliente: " + ped.cliente + "\n";
-        dataHeader += "Celular: " + (ped.telefono || "No registrado") + "\n";
-        dataHeader += "DNI: " + (ped.dni || "No registrado") + "\n";
-        dataHeader += "Pago: " + ped.pago + "\n";
-        dataHeader += "--------------------------------\n";
-        
-        dataHeader += boldOn + "CANT  PRODUCTO           TOTAL\n" + boldOff;
-        dataHeader += "--------------------------------\n";
-        
-        ped.items.forEach(item => {
-          let cantStr = (item.cantidad + " ").padEnd(6, ' ');
-          let subtotalStr = ("S/" + item.subtotal.toFixed(2)).padStart(8, ' ');
-          let maxNombreLen = 32 - cantStr.length - subtotalStr.length;
-          let prodNombre = item.nombre.substring(0, maxNombreLen).padEnd(maxNombreLen, ' ');
-          
-          dataHeader += boldOn + cantStr + prodNombre + subtotalStr + "\n";
-          let detalleVar = item.variante ? item.variante : `Talla: ${item.talla} | Color: ${item.color}`;
-          dataHeader += "      " + detalleVar + "\n" + boldOff;
-        });
-        
-        dataHeader += "--------------------------------\n";
-        dataHeader += right;
-        dataHeader += doubleSize + boldOn + "TOTAL: S/ " + ped.totalPedido.toFixed(2) + "\n" + normalSize + boldOff;
-        dataHeader += "--------------------------------\n";
-        
-        dataHeader += center;
-        if (kimsTieneCupon(ped)) {
-          dataHeader += boldOn + "CODIGO DE DESCUENTO:\n" + boldOff;
-          dataHeader += boldOn + ped.cuponGenerado + "\n\n" + boldOff;
-        }
-        dataHeader += "--------------------------------\n";
-        dataHeader += "VISITA NUESTRA TIENDA VIRTUAL:\n";
-        dataHeader += "--------------------------------\n";
-
-        let encoder = new TextEncoder();
-        let headerBytes = encoder.encode(dataHeader.replace(/[^\x00-\x7F]/g, c => c.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^\x00-\x7F]/g, "?")));
-
-        // 3. Obtener imagen del QR en binario
-        let qrBytes = await obtenerComandosImagen("qr-tienda.png");
-
-        // 4. Pie de página final
-        let footerText = center + "Gracias por tu compra!\nVisitanos de nuevo\n\n\n";
-        let footerBytes = encoder.encode(footerText);
-
-        // Calcular tamaño total y unir todos los bloques de bytes en orden correcto: [Logo] -> [Cabecera/Productos] -> [QR] -> [Pie]
-        let totalLength = (logoBytes ? logoBytes.length : 0) + headerBytes.length + (qrBytes ? qrBytes.length : 0) + footerBytes.length;
-        let finalBytes = new Uint8Array(totalLength);
-        
-        let offset = 0;
-        if (logoBytes) {
-          finalBytes.set(logoBytes, offset);
-          offset += logoBytes.length;
-        }
-        finalBytes.set(headerBytes, offset);
-        offset += headerBytes.length;
-
-        if (qrBytes) {
-          finalBytes.set(qrBytes, offset);
-          offset += qrBytes.length;
-        }
-
-        finalBytes.set(footerBytes, offset);
-
-        // Enviar por lotes a la impresora Bluetooth
-        let chunkSize = 20;
-        for (let i = 0; i < finalBytes.length; i += chunkSize) {
-          let chunk = finalBytes.slice(i, i + chunkSize);
-          if (targetCharacteristic.properties.writeWithoutResponse) {
-            await targetCharacteristic.writeValueWithoutResponse(chunk);
-            await new Promise(r => setTimeout(r, 15));
-          } else {
-            await targetCharacteristic.writeValue(chunk);
-          }
-        }
-
-        alert("✅ ¡Ticket con Logo y QR enviado directamente a la impresora térmica con éxito!");
-        cerrarModal();
-
-      } catch (err) {
-        console.warn("Error Bluetooth Admin:", err);
-        document.getElementById("estado").textContent = "Error Bluetooth: " + err.name + ": " + err.message;
-      }
+      return crc;
     }
 
+    function paqueteSC03h(opcode, payload) {
+      const datos = Array.from(payload);
+      const n = datos.length;
+      return new Uint8Array([
+        0x51, 0x78, opcode, 0x00, n & 0xFF, (n >> 8) & 0xFF,
+        ...datos, crc8SC03h(datos), 0xFF
+      ]);
+    }
+
+    function esperar(ms) {
+      return new Promise(resolve => setTimeout(resolve, ms));
+    }
+
+    function cargarImagenTicket(url) {
+      return new Promise(resolve => {
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = () => resolve(null);
+        img.src = url;
+      });
+    }
+
+    function dibujarTextoAjustado(ctx, texto, x, y, anchoMax, altoLinea, alineacion) {
+      const palabras = String(texto ?? '').split(/\s+/);
+      let linea = '';
+      const lineas = [];
+      for (const palabra of palabras) {
+        const prueba = linea ? linea + ' ' + palabra : palabra;
+        if (ctx.measureText(prueba).width > anchoMax && linea) {
+          lineas.push(linea);
+          linea = palabra;
+        } else {
+          linea = prueba;
+        }
+      }
+      if (linea) lineas.push(linea);
+      ctx.textAlign = alineacion || 'left';
+      for (const textoLinea of lineas) {
+        ctx.fillText(textoLinea, x, y);
+        y += altoLinea;
+      }
+      ctx.textAlign = 'left';
+      return y;
+    }
+
+    async function crearImagenTicketSC03h(ped) {
+      const lienzoBase = document.createElement('canvas');
+      lienzoBase.width = ANCHO_TICKET;
+      lienzoBase.height = 3000;
+      const ctx = lienzoBase.getContext('2d', { willReadFrequently: true });
+      if (!ctx) throw new Error('No se pudo preparar la imagen del ticket.');
+
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 0, ANCHO_TICKET, lienzoBase.height);
+      ctx.fillStyle = '#000000';
+      ctx.textBaseline = 'alphabetic';
+      let y = 22;
+      const centro = ANCHO_TICKET / 2;
+      const margen = 14;
+      const anchoTexto = ANCHO_TICKET - margen * 2;
+
+      const logo = await cargarImagenTicket('https://kim0alberca.github.io/kimsropa/logo.png');
+      if (logo) {
+        const w = Math.min(118, logo.width);
+        const h = logo.height * (w / logo.width);
+        ctx.drawImage(logo, (ANCHO_TICKET - w) / 2, y, w, h);
+        y += h + 5;
+      }
+
+      ctx.textAlign = 'center';
+      ctx.font = 'bold 22px Arial';
+      ctx.fillText("KIM'S ROPA", centro, y + 20);
+      y += 27;
+      ctx.font = '16px Arial';
+      ctx.fillText('Piura, Peru', centro, y + 15);
+      y += 24;
+
+      const linea = () => {
+        ctx.beginPath();
+        ctx.setLineDash([5, 4]);
+        ctx.moveTo(margen, y);
+        ctx.lineTo(ANCHO_TICKET - margen, y);
+        ctx.strokeStyle = '#000000';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        ctx.setLineDash([]);
+        y += 13;
+      };
+      linea();
+
+      ctx.textAlign = 'left';
+      ctx.font = '16px Arial';
+      const campos = [
+        ['ID:', ped.idPedido], ['Fecha:', ped.fecha],
+        ['Cliente:', ped.cliente], ['Celular:', ped.telefono || 'No registrado'],
+        ['DNI:', ped.dni || 'No registrado'], ['Pago:', ped.pago]
+      ];
+      for (const [etiqueta, valor] of campos) {
+        ctx.font = 'bold 16px Arial';
+        ctx.fillText(etiqueta, margen, y + 16);
+        const anchoEtiqueta = ctx.measureText(etiqueta + ' ').width;
+        ctx.font = '16px Arial';
+        y = dibujarTextoAjustado(ctx, valor, margen + anchoEtiqueta, y + 16,
+          anchoTexto - anchoEtiqueta, 19, 'left');
+        y += 2;
+      }
+      linea();
+
+      ctx.font = 'bold 15px Arial';
+      ctx.textAlign = 'left';
+      ctx.fillText('CANT', margen + 4, y + 15);
+      ctx.fillText('PRODUCTO', 86, y + 15);
+      ctx.textAlign = 'right';
+      ctx.fillText('TOTAL', ANCHO_TICKET - margen, y + 15);
+      y += 21;
+      ctx.beginPath(); ctx.moveTo(margen, y); ctx.lineTo(ANCHO_TICKET - margen, y); ctx.stroke();
+      y += 17;
+
+      for (const item of ped.items) {
+        ctx.textAlign = 'left';
+        ctx.font = '16px Arial';
+        ctx.fillText(String(item.cantidad), margen + 15, y + 15);
+        ctx.fillText(String(item.nombre || '').slice(0, 24), 86, y + 15);
+        ctx.textAlign = 'right';
+        ctx.fillText('S/ ' + Number(item.subtotal).toFixed(2), ANCHO_TICKET - margen, y + 15);
+        y += 20;
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#444444';
+        ctx.font = '14px Arial';
+        const detalle = item.variante ? item.variante : `Talla: ${item.talla || '-'} / ${item.color || '-'}`;
+        y = dibujarTextoAjustado(ctx, detalle, 86, y + 12, ANCHO_TICKET - 100, 17, 'left');
+        ctx.fillStyle = '#000000';
+        y += 7;
+      }
+
+      linea();
+      if (Number(ped.descuento) > 0) {
+        ctx.textAlign = 'right'; ctx.font = '14px Arial';
+        ctx.fillText('Descuento aplicado: ' + Math.round(ped.descuento * 100) + '%', ANCHO_TICKET - margen, y + 14);
+        y += 22;
+      }
+      ctx.textAlign = 'right';
+      ctx.font = 'bold 21px Arial';
+      ctx.fillText('TOTAL: S/ ' + Number(ped.totalPedido).toFixed(2), ANCHO_TICKET - margen, y + 21);
+      y += 31;
+      linea();
+
+      ctx.textAlign = 'center';
+      if (kimsTieneCupon(ped)) {
+        ctx.font = 'bold 15px Arial';
+        ctx.fillText('CODIGO DE DESCUENTO: ' + ped.cuponGenerado, centro, y + 15);
+        y += 24;
+      }
+      ctx.font = 'bold 15px Arial';
+      ctx.fillText('¡ESCANEA PARA VISITAR LA TIENDA!', centro, y + 15);
+      y += 24;
+
+      const qr = await cargarImagenTicket('https://kim0alberca.github.io/kimsropa/qr-tienda.png');
+      if (qr) {
+        const qrW = 142;
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect((ANCHO_TICKET - qrW) / 2 - 4, y - 2, qrW + 8, qrW + 8);
+        ctx.drawImage(qr, (ANCHO_TICKET - qrW) / 2, y, qrW, qrW);
+        y += qrW + 10;
+      } else {
+        ctx.font = '13px Arial';
+        ctx.fillText('(QR no disponible)', centro, y + 14);
+        y += 22;
+      }
+      ctx.font = '15px Arial';
+      ctx.fillText('¡Gracias por tu compra!', centro, y + 15);
+      y += 20;
+      ctx.fillText('Visitanos de nuevo', centro, y + 15);
+      y += 35;
+
+      const lienzoFinal = document.createElement('canvas');
+      lienzoFinal.width = ANCHO_TICKET;
+      lienzoFinal.height = Math.max(1, Math.ceil(y));
+      lienzoFinal.getContext('2d').drawImage(lienzoBase, 0, 0);
+      return lienzoFinal;
+    }
+
+    function imagenAFilasSC03h(canvas) {
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      const original = ctx.getImageData(0, 0, ANCHO_TICKET, canvas.height).data;
+      const filas = [];
+      for (let y = 0; y < canvas.height; y++) {
+        const fila = new Uint8Array(48);
+        for (let x = 0; x < ANCHO_TICKET; x++) {
+          const i = (y * ANCHO_TICKET + x) * 4;
+          const gris = (original[i] * 299 + original[i + 1] * 587 + original[i + 2] * 114) / 1000;
+          // Umbral algo más alto para que el texto y el QR queden bien definidos.
+          if (gris < 170) fila[x >> 3] |= (1 << (7 - (x & 7)));
+        }
+        filas.push(paqueteSC03h(0xA2, fila));
+      }
+      return filas;
+    }
+
+    async function enviarTrabajoSC03h(caracteristica, paquetes) {
+      // Paquetes completos en ráfagas para no saturar el pequeño búfer BLE.
+      let rafaga = [];
+      let tamRafaga = 0;
+      const rafagas = [];
+      for (const paquete of paquetes) {
+        if (tamRafaga && tamRafaga + paquete.length > 4096) {
+          rafagas.push(rafaga); rafaga = []; tamRafaga = 0;
+        }
+        rafaga.push(paquete); tamRafaga += paquete.length;
+      }
+      if (rafaga.length) rafagas.push(rafaga);
+
+      const totalBytes = paquetes.reduce((s, p) => s + p.length, 0);
+      const pausa = totalBytes > 20000 ? 25 : 10;
+      for (let r = 0; r < rafagas.length; r++) {
+        const bytes = new Uint8Array(rafagas[r].reduce((s, p) => s + p.length, 0));
+        let pos = 0;
+        for (const paquete of rafagas[r]) { bytes.set(paquete, pos); pos += paquete.length; }
+        for (let i = 0; i < bytes.length; i += 180) {
+          const bloque = bytes.slice(i, i + 180);
+          if (caracteristica.properties.writeWithoutResponse && caracteristica.writeValueWithoutResponse) {
+            await caracteristica.writeValueWithoutResponse(bloque);
+          } else {
+            await caracteristica.writeValue(bloque);
+          }
+          await esperar(pausa);
+        }
+        if (r < rafagas.length - 1) await esperar(600);
+      }
+      await esperar(3000);
+    }
+
+    async function ejecutarImpresionBluetooth() {
+      if (pedidoActualParaImprimir && pedidoActualParaImprimir.estado !== 'PAGADO') {
+        alert('Primero confirma el pago antes de imprimir el ticket de venta.'); return;
+      }
+      if (!pedidoActualParaImprimir) return;
+      if (!navigator.bluetooth) {
+        alert('Tu navegador no permite Bluetooth BLE. Abre esta página en Chrome para Android.'); return;
+      }
+
+      let device = null;
+      try {
+        document.getElementById('estado').textContent = 'Buscando impresora SC03h…';
+        device = await navigator.bluetooth.requestDevice({
+          filters: [{ namePrefix: 'SC03h' }],
+          optionalServices: [IPRINT_SERVICE]
+        });
+
+        document.getElementById('estado').textContent = 'Conectando con ' + (device.name || 'la impresora') + '…';
+        const server = await device.gatt.connect();
+        const servicio = await server.getPrimaryService(IPRINT_SERVICE);
+        const notificaciones = await servicio.getCharacteristic(IPRINT_NOTIFY);
+        await notificaciones.startNotifications();
+        notificaciones.addEventListener('characteristicvaluechanged', () => {
+          // La impresora puede enviar estado/batería; no es necesario para imprimir.
+        });
+        const escritura = await servicio.getCharacteristic(IPRINT_WRITE);
+
+        document.getElementById('estado').textContent = 'Preparando ticket para impresión…';
+        const canvasTicket = await crearImagenTicketSC03h(pedidoActualParaImprimir);
+        const filas = imagenAFilasSC03h(canvasTicket);
+        const paquetes = [
+          paqueteSC03h(0xA3, [0x00]),                 // despertar
+          paqueteSC03h(0xA4, [0x33]),                 // calidad
+          paqueteSC03h(0xAF, [0x70, 0x44]),           // densidad base segura
+          paqueteSC03h(0xBE, [0x00]),                 // imagen monocromática
+          paqueteSC03h(0xBD, [0x23]),                 // velocidad
+          ...filas
+        ];
+        for (let i = 0; i < 50; i++) paquetes.push(paqueteSC03h(0xBD, [0x23]));
+
+        document.getElementById('estado').textContent = 'Enviando ticket a ' + (device.name || 'la impresora') + '…';
+        await enviarTrabajoSC03h(escritura, paquetes);
+        document.getElementById('estado').textContent = '¡Ticket enviado! Revisa la impresión.';
+        alert('¡Ticket enviado a la impresora SC03h!');
+      } catch (err) {
+        console.warn('Error Bluetooth SC03h:', err);
+        let mensaje = err.message || String(err);
+        if (err.name === 'NotFoundError') mensaje = 'No se encontró la impresora. Enciéndela y vuelve a intentar.';
+        if (err.name === 'NetworkError') mensaje = 'No se pudo conectar. Cierra iPrint antes de conectar desde la página y vuelve a intentar.';
+        if (err.name === 'SecurityError') mensaje = 'Bluetooth requiere abrir la página mediante HTTPS y usar Chrome compatible.';
+        document.getElementById('estado').textContent = 'Error Bluetooth: ' + err.name + ': ' + mensaje;
+        alert('No se pudo imprimir: ' + mensaje);
+      }
+    }
 
 async function imprimir(){const btn=document.querySelector('.btn-modal-print');btn.disabled=true;try{await ejecutarImpresionBluetooth();}finally{btn.disabled=false;}}
 
