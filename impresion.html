@@ -186,6 +186,14 @@
     const IPRINT_SERVICE = '0000ae30-0000-1000-8000-00805f9b34fb';
     const IPRINT_WRITE = '0000ae01-0000-1000-8000-00805f9b34fb';
     const IPRINT_NOTIFY = '0000ae02-0000-1000-8000-00805f9b34fb';
+    // Servicios BLE adicionales que algunas variantes iPrint anuncian.
+    // Se autorizan para poder diagnosticarlos, pero NO se envían datos a ellos
+    // sin confirmar que exponen el protocolo AE30/AE01.
+    const IPRINT_SERVICES_EXTRA = [
+      '0000ae00-0000-1000-8000-00805f9b34fb',
+      '0000ff00-0000-1000-8000-00805f9b34fb',
+      '0000ab00-0000-1000-8000-00805f9b34fb'
+    ];
     const ANCHO_TICKET = 384;
 
     function crc8SC03h(datos) {
@@ -445,18 +453,38 @@
         document.getElementById('estado').textContent = 'Buscando impresora SC03h…';
         device = await navigator.bluetooth.requestDevice({
           filters: [{ namePrefix: 'SC03h' }],
-          optionalServices: [IPRINT_SERVICE]
+          optionalServices: [IPRINT_SERVICE, ...IPRINT_SERVICES_EXTRA]
         });
 
         document.getElementById('estado').textContent = 'Conectando con ' + (device.name || 'la impresora') + '…';
         const server = await device.gatt.connect();
-        const servicio = await server.getPrimaryService(IPRINT_SERVICE);
-        const notificaciones = await servicio.getCharacteristic(IPRINT_NOTIFY);
-        await notificaciones.startNotifications();
-        notificaciones.addEventListener('characteristicvaluechanged', () => {
-          // La impresora puede enviar estado/batería; no es necesario para imprimir.
-        });
-        const escritura = await servicio.getCharacteristic(IPRINT_WRITE);
+
+        // No damos por hecho que todos los SC03h/clones anuncien los mismos
+        // servicios. Enumeramos lo que realmente expone este dispositivo.
+        const serviciosDetectados = await server.getPrimaryServices();
+        const listaServicios = serviciosDetectados.map(s => s.uuid.toLowerCase());
+        const servicio = serviciosDetectados.find(s => s.uuid.toLowerCase() === IPRINT_SERVICE);
+
+        if (!servicio) {
+          const detalle = listaServicios.length ? listaServicios.join(', ') : 'el dispositivo no publicó servicios GATT';
+          throw new Error('El dispositivo se conectó, pero NO ofrece el servicio iPrint AE30 requerido por este protocolo. Servicios detectados: ' + detalle + '. No se enviaron datos. Comprueba que elegiste SC03h-93CD y vuelve a conectar. Si persiste, necesitamos identificar el protocolo exacto de esta variante.');
+        }
+
+        const caracteristicas = await servicio.getCharacteristics();
+        const escritura = caracteristicas.find(c => c.uuid.toLowerCase() === IPRINT_WRITE);
+        const notificaciones = caracteristicas.find(c => c.uuid.toLowerCase() === IPRINT_NOTIFY);
+
+        if (!escritura || !(escritura.properties.write || escritura.properties.writeWithoutResponse)) {
+          const detalle = caracteristicas.map(c => c.uuid.toLowerCase() + ' [' + Object.keys(c.properties).filter(k => c.properties[k]).join('/') + ']').join(', ') || 'ninguna';
+          throw new Error('Se encontró AE30, pero no la característica de escritura AE01. Características detectadas: ' + detalle + '. No se enviaron datos.');
+        }
+
+        if (notificaciones && (notificaciones.properties.notify || notificaciones.properties.indicate)) {
+          await notificaciones.startNotifications();
+          notificaciones.addEventListener('characteristicvaluechanged', () => {
+            // Estado/batería de la impresora; no es necesario para dibujar el ticket.
+          });
+        }
 
         document.getElementById('estado').textContent = 'Preparando ticket para impresión…';
         const canvasTicket = await crearImagenTicketSC03h(pedidoActualParaImprimir);
@@ -478,7 +506,7 @@
       } catch (err) {
         console.warn('Error Bluetooth SC03h:', err);
         let mensaje = err.message || String(err);
-        if (err.name === 'NotFoundError') mensaje = 'No se encontró la impresora. Enciéndela y vuelve a intentar.';
+        if (err.name === 'NotFoundError') mensaje = 'No se encontró el dispositivo o servicio Bluetooth solicitado. Apaga y enciende la impresora, vuelve a seleccionarla y revisa el diagnóstico de servicios.';
         if (err.name === 'NetworkError') mensaje = 'No se pudo conectar. Cierra iPrint antes de conectar desde la página y vuelve a intentar.';
         if (err.name === 'SecurityError') mensaje = 'Bluetooth requiere abrir la página mediante HTTPS y usar Chrome compatible.';
         document.getElementById('estado').textContent = 'Error Bluetooth: ' + err.name + ': ' + mensaje;
