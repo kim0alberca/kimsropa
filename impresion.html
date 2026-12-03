@@ -270,17 +270,17 @@
 
       const logo = await cargarImagenTicket('https://kim0alberca.github.io/kimsropa/logo.png');
       if (logo) {
-        const w = Math.min(118, logo.width);
+        const w = Math.min(140, logo.width);
         const h = logo.height * (w / logo.width);
         ctx.drawImage(logo, (ANCHO_TICKET - w) / 2, y, w, h);
         y += h + 5;
       }
 
       ctx.textAlign = 'center';
-      ctx.font = 'bold 22px Arial';
+      ctx.font = 'bold 25px Arial';
       ctx.fillText("KIM'S ROPA", centro, y + 20);
       y += 27;
-      ctx.font = '16px Arial';
+      ctx.font = '18px Arial';
       ctx.fillText('Piura, Peru', centro, y + 15);
       y += 24;
 
@@ -298,24 +298,24 @@
       linea();
 
       ctx.textAlign = 'left';
-      ctx.font = '16px Arial';
+      ctx.font = '18px Arial';
       const campos = [
         ['ID:', ped.idPedido], ['Fecha:', ped.fecha],
         ['Cliente:', ped.cliente], ['Celular:', ped.telefono || 'No registrado'],
         ['DNI:', ped.dni || 'No registrado'], ['Pago:', ped.pago]
       ];
       for (const [etiqueta, valor] of campos) {
-        ctx.font = 'bold 16px Arial';
+        ctx.font = 'bold 18px Arial';
         ctx.fillText(etiqueta, margen, y + 16);
         const anchoEtiqueta = ctx.measureText(etiqueta + ' ').width;
-        ctx.font = '16px Arial';
+        ctx.font = '18px Arial';
         y = dibujarTextoAjustado(ctx, valor, margen + anchoEtiqueta, y + 16,
-          anchoTexto - anchoEtiqueta, 19, 'left');
+          anchoTexto - anchoEtiqueta, 22, 'left');
         y += 2;
       }
       linea();
 
-      ctx.font = 'bold 15px Arial';
+      ctx.font = 'bold 17px Arial';
       ctx.textAlign = 'left';
       ctx.fillText('CANT', margen + 4, y + 15);
       ctx.fillText('PRODUCTO', 86, y + 15);
@@ -366,7 +366,7 @@
 
       const qr = await cargarImagenTicket('https://kim0alberca.github.io/kimsropa/qr-tienda.png');
       if (qr) {
-        const qrW = 142;
+        const qrW = 176;
         ctx.fillStyle = '#FFFFFF';
         ctx.fillRect((ANCHO_TICKET - qrW) / 2 - 4, y - 2, qrW + 8, qrW + 8);
         ctx.drawImage(qr, (ANCHO_TICKET - qrW) / 2, y, qrW, qrW);
@@ -376,11 +376,11 @@
         ctx.fillText('(QR no disponible)', centro, y + 14);
         y += 22;
       }
-      ctx.font = '15px Arial';
+      ctx.font = '17px Arial';
       ctx.fillText('¡Gracias por tu compra!', centro, y + 15);
       y += 20;
       ctx.fillText('Visitanos de nuevo', centro, y + 15);
-      y += 35;
+      y += 48;
 
       const lienzoFinal = document.createElement('canvas');
       lienzoFinal.width = ANCHO_TICKET;
@@ -393,13 +393,18 @@
       const ctx = canvas.getContext('2d', { willReadFrequently: true });
       const original = ctx.getImageData(0, 0, ANCHO_TICKET, canvas.height).data;
       const filas = [];
-      for (let y = 0; y < canvas.height; y++) {
+      // La SC03h de esta configuración está entregando el ticket girado.
+      // Aplicamos una rotación de 180 grados a TODO el lienzo antes de enviarlo:
+      // invertimos el orden vertical de las filas y también el horizontal de los puntos.
+      for (let y = canvas.height - 1; y >= 0; y--) {
         const fila = new Uint8Array(48);
-        for (let x = 0; x < ANCHO_TICKET; x++) {
+        for (let x = ANCHO_TICKET - 1; x >= 0; x--) {
           const i = (y * ANCHO_TICKET + x) * 4;
           const gris = (original[i] * 299 + original[i + 1] * 587 + original[i + 2] * 114) / 1000;
-          // Umbral algo más alto para que el texto y el QR queden bien definidos.
-          if (gris < 170) fila[x >> 3] |= (1 << (7 - (x & 7)));
+          if (gris < 170) {
+            const destinoX = ANCHO_TICKET - 1 - x;
+            fila[destinoX >> 3] |= (1 << (7 - (destinoX & 7)));
+          }
         }
         filas.push(paqueteSC03h(0xA2, fila));
       }
