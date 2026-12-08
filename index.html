@@ -796,6 +796,7 @@
 
   /* Accesos visuales a colecciones: independientes del carrusel y del carrito */
   #catalog-container{scroll-margin-top:125px}
+  .kims-collections[hidden]{display:none!important}
   .kims-collections{padding:16px 10px 8px;max-width:1180px;width:100%;margin:0 auto}
   .kims-collections h2{font-size:1.08rem;color:#ccff00;text-align:center;margin:0 0 5px;letter-spacing:.6px}
   .kims-collections p{font-size:.79rem;color:#bbb;text-align:center;margin:0 0 14px}
@@ -1106,10 +1107,12 @@
   function kimsOpenLink() {
     const q = new URLSearchParams(location.search);
     const product = allProducts.find(p=>kimsProductKey(p)===q.get('producto'));
-    const category = product ? product.categoria : allProducts.find(p=>kimsSlug(p.categoria)===q.get('coleccion'))?.categoria;
+    const requested = kimsSlug(q.get('coleccion') || '');
+    const aliases = {anime:['anime'],autos:['auto','carro'],motos:['moto','biker'],mujer:['mujer','dama'],scrunchies:['scrunch'],streetwear:['streetwear']};
+    const category = product ? product.categoria : (allProducts.find(p=>kimsSlug(p.categoria)===requested) || (requested && allProducts.find(p=>(aliases[requested]||[]).some(t=>kimsSlug(p.categoria).includes(t)))))?.categoria;
     if(category) {
       const btn = [...document.querySelectorAll('#filter-bar .filter-btn')].find(b=>b.textContent.trim()===category);
-      if(btn) setCategory(category,btn);
+      if(btn) { setCategory(category,btn); if(!product) requestAnimationFrame(()=>document.getElementById('catalog-container').scrollIntoView({block:'start'})); }
     }
     if(product) {
       const pos = filteredProducts.indexOf(product);
@@ -1377,7 +1380,7 @@
       grid.appendChild(button);
     });
     const orderView = document.getElementById('order-view-container');
-    section.hidden = !grid.children.length || (orderView && orderView.classList.contains('show'));
+    section.hidden = !grid.children.length || currentCategory !== 'TODOS' || !!document.getElementById('search-input').value.trim() || (orderView && orderView.classList.contains('show'));
   }
 
   function renderProducts() {
@@ -1527,6 +1530,7 @@
     const buttons = document.querySelectorAll('.filter-btn');
     buttons.forEach(b => b.classList.remove('active'));
     btnElement.classList.add('active');
+    if(category !== 'TODOS') requestAnimationFrame(()=>document.getElementById('catalog-container').scrollIntoView({block:'start'}));
     currentPage = 1; 
     applyFilters();
   }
@@ -1541,7 +1545,9 @@
       return matchesCategory && matchesSearch;
     });
 
-    currentPage = 1; 
+    currentPage = 1;
+    const section = document.getElementById('kims-collections');
+    section.hidden = currentCategory !== 'TODOS' || !!searchTerm || !document.getElementById('kims-collections-grid').children.length || document.getElementById('order-view-container').classList.contains('show');
     renderProducts();
   }
 
@@ -1816,7 +1822,7 @@
     // Al volver a comprar, recuperar las portadas si hay colecciones disponibles.
     const collectionsSection = document.getElementById('kims-collections');
     const collectionsGrid = document.getElementById('kims-collections-grid');
-    if (collectionsSection) collectionsSection.hidden = !(collectionsGrid && collectionsGrid.children.length);
+    if (collectionsSection) collectionsSection.hidden = currentCategory !== 'TODOS' || !!document.getElementById('search-input').value.trim() || !(collectionsGrid && collectionsGrid.children.length);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
