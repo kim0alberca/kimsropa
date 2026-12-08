@@ -1100,7 +1100,22 @@
   function kimsItems() {
     return cart.map(i => ({item_id:String(i.id), item_name:i.nombre, item_variant:i.size, price:Number(i.price), quantity:Number(i.qty)}));
   }
+  const kimsViewedProducts = new Set();
+  let kimsAnalyticsContext = {};
+  function kimsRefreshAnalytics() {
+    try {
+      if (typeof window.gtag !== 'function') return;
+      for (const field of ['client_id','session_id']) {
+        window.gtag('get','G-GF2DWR61C1',field,value=>{
+          if (value) kimsAnalyticsContext[field]=String(value);
+        });
+      }
+    } catch (_) {}
+  }
+  window.addEventListener('load', kimsRefreshAnalytics);
   function kimsView(p) {
+    if (kimsViewedProducts.has(String(p.id))) return;
+    kimsViewedProducts.add(String(p.id));
     const price = isScrunchie(p) ? SCRUNCHIES_PACKS[1] : Object.values(p.prices).find(v=>v>0)||0;
     kimsTrack('view_item',{currency:'PEN',value:price,items:[{item_id:String(p.id),item_name:p.nombre,item_category:p.categoria,price:price,quantity:1}]});
   }
@@ -1585,6 +1600,7 @@
     const qty = parseInt(qtyInput.value) || 1;
     if (price <= 0) { showToast("Selecciona una talla disponible."); return; }
 
+    kimsView(product);
     const variantObj = product.variants.find(v => v.color === color) || product.variants[0];
     const imgUrl = variantObj ? variantObj.url : '';
     const originalUrl = variantObj ? variantObj.originalUrl : '';
@@ -1827,6 +1843,7 @@
   }
 
   function openCheckoutModal() {
+    kimsRefreshAnalytics();
     if (cart.length === 0) {
       showToast("⚠️ Tu carrito está vacío.");
       return;
@@ -1914,6 +1931,7 @@
     if (Array.isArray(itemsOrigen) && itemsOrigen.length > 0) {
       listaItems = itemsOrigen.map(item => {
         return {
+          item_id: String(item.id || ""),
           cantidad: parseInt(item.qty) || 1,
           nombre: item.nombre || "Producto",
           variante: `${item.size || ''} / ${item.color || ''}`.trim(),
@@ -1939,6 +1957,7 @@
       dni: dniCliente,
       cupon: appliedCoupon || "-", 
       cuponGenerado: codigoRegalo || "-", 
+      analytics: {...kimsAnalyticsContext},
       items: listaItems
     };
 
@@ -2094,7 +2113,7 @@
     const encodedText = encodeURIComponent(text);
     const whatsappUrl = "https://api.whatsapp.com/send?phone=" + MY_WHATSAPP_NUMBER + "&text=" + encodedText;
 
-    const pedidoId = "PED-" + Date.now().toString().slice(-4);
+    const pedidoId = "PED-" + Date.now() + "-" + Math.random().toString(36).slice(2,8);
     // Se generó el pedido; NO equivale a un pago confirmado.
     kimsTrack('kims_pedido_generado', {currency: 'PEN', value: Number(finalTotal.toFixed(2)),
       cantidad_productos: cart.reduce((sum, item) => sum + Number(item.qty), 0)});
