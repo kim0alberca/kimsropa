@@ -1086,6 +1086,38 @@
     }
   }
 
+  // Enlaces compartibles y métricas de catálogo, sin datos personales.
+  const kimsBase = 'https://kim0alberca.github.io/kimsropa/';
+  const kimsSlug = value => String(value).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+  function kimsProductKey(p) { return kimsSlug(p.categoria)+'--'+kimsSlug(p.nombre); }
+  function kimsLink(category, product) {
+    const u = new URL(kimsBase);
+    if(category && category !== 'TODOS') u.searchParams.set('coleccion', kimsSlug(category));
+    if(product) u.searchParams.set('producto', kimsProductKey(product));
+    return u.href;
+  }
+  function kimsItems() {
+    return cart.map(i => ({item_id:String(i.id), item_name:i.nombre, item_variant:i.size, price:Number(i.price), quantity:Number(i.qty)}));
+  }
+  function kimsView(p) {
+    const price = isScrunchie(p) ? SCRUNCHIES_PACKS[1] : Object.values(p.prices).find(v=>v>0)||0;
+    kimsTrack('view_item',{currency:'PEN',value:price,items:[{item_id:String(p.id),item_name:p.nombre,item_category:p.categoria,price:price,quantity:1}]});
+  }
+  function kimsOpenLink() {
+    const q = new URLSearchParams(location.search);
+    const product = allProducts.find(p=>kimsProductKey(p)===q.get('producto'));
+    const category = product ? product.categoria : allProducts.find(p=>kimsSlug(p.categoria)===q.get('coleccion'))?.categoria;
+    if(category) {
+      const btn = [...document.querySelectorAll('#filter-bar .filter-btn')].find(b=>b.textContent.trim()===category);
+      if(btn) setCategory(category,btn);
+    }
+    if(product) {
+      const pos = filteredProducts.indexOf(product);
+      if(pos>=0) { currentPage=Math.floor(pos/itemsPerPage)+1; renderProducts(); requestAnimationFrame(()=>document.getElementById('gallery-'+product.id)?.scrollIntoView({block:'center'})); }
+      history.replaceState(null,'',kimsLink(product.categoria,product));
+      kimsView(product);
+    }
+  }
   function showToast(message) {
     const toast = document.createElement('div');
     toast.className = 'toast-notification';
@@ -1260,6 +1292,7 @@
 
       renderCollectionShortcuts();
       applyFilters();
+      kimsOpenLink();
     })
     .catch(err => {
       console.error("Error:", err);
@@ -1317,8 +1350,9 @@
     collections.forEach(item => {
       const category = categories.find(cat => item.terms.some(term => cat.includes(term)));
       if (!category) return;
-      const button = document.createElement('button');
-      button.type = 'button';
+      const button = document.createElement('a');
+      button.href = kimsLink(category);
+      button.style.textDecoration = 'none';
       button.className = 'kims-collection-card';
       button.setAttribute('aria-label', 'Ver colección ' + item.name);
       const img = document.createElement('img');
@@ -1328,7 +1362,10 @@
       const label = document.createElement('span');
       label.textContent = item.name;
       button.append(img, label);
-      button.addEventListener('click', () => {
+      button.addEventListener('click', (event) => {
+        if(event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        history.replaceState(null,'',kimsLink(category));
         const filter = [...document.querySelectorAll('#filter-bar .filter-btn')]
           .find(b => b.textContent.trim() === category);
         if (filter) {
@@ -1404,7 +1441,7 @@
 
           <input type="hidden" id="selected-color-${p.id}" value="${initialColor}">
 
-          <h3 style="margin: 0 0 4px 0; font-size: 1rem; color: #fff; text-transform: uppercase;">${p.nombre}</h3>
+          <h3 style="margin: 0 0 4px 0; font-size: 1rem; color: #fff; text-transform: uppercase;"><a href="${escapeHtml(kimsLink(p.categoria,p))}" style="color:inherit;text-decoration:none;">${escapeHtml(p.nombre)}</a></h3>
           <p style="color: #888; font-size: 0.75rem; margin-bottom: 8px; font-style: italic;">${p.caracteristicas}</p>
 
           <div class="selector-group">
@@ -1433,6 +1470,14 @@
 
         <button class="add-btn" type="button" id="btn-add-${p.id}" onclick="addToCart(${p.id})">AÑADIR AL CARRITO</button>
       `;
+      const seen = () => { if(card.dataset.kimsViewed) return; card.dataset.kimsViewed='1'; kimsView(p); };
+      card.addEventListener('click', event => { if(event.target.closest('button,select,.color-dot,img,a')) seen(); }, true);
+      card.addEventListener('change', seen);
+      const productLink = card.querySelector('h3 a');
+      productLink.addEventListener('click', event => {
+        if(event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        event.preventDefault(); history.replaceState(null,'',productLink.href);
+      });
       grid.appendChild(card);
       if (isScrunchie(p)) renderScrunchieColors(p.id);
     });
@@ -1477,6 +1522,7 @@
 
   function setCategory(category, btnElement) {
     currentCategory = category;
+    history.replaceState(null,'',kimsLink(category));
     if (category !== 'TODOS') kimsTrack('kims_ver_coleccion', {coleccion: category});
     const buttons = document.querySelectorAll('.filter-btn');
     buttons.forEach(b => b.classList.remove('active'));
@@ -1686,7 +1732,7 @@
   }
 
   function openOrderSummary() {
-    kimsTrack('view_cart', {currency: 'PEN', value: Number(cart.reduce((sum, item) => sum + Number(item.price) * Number(item.qty), 0).toFixed(2))});
+    kimsTrack('view_cart', {currency: 'PEN', items: kimsItems(), value: Number(cart.reduce((sum, item) => sum + Number(item.price) * Number(item.qty), 0).toFixed(2))});
     const catalogContainer = document.getElementById('catalog-container');
     const orderView = document.getElementById('order-view-container');
     const itemsContainer = document.getElementById('order-view-items');
@@ -1779,7 +1825,7 @@
       showToast("⚠️ Tu carrito está vacío.");
       return;
     }
-    kimsTrack('begin_checkout', {currency: 'PEN', value: Number((cart.reduce((sum, item) => sum + Number(item.price) * Number(item.qty), 0) * (1 - couponDiscount)).toFixed(2))});
+    kimsTrack('begin_checkout', {currency: 'PEN', items: kimsItems(), value: Number((cart.reduce((sum, item) => sum + Number(item.price) * Number(item.qty), 0) * (1 - couponDiscount)).toFixed(2))});
 
     const modal = document.getElementById('checkout-modal');
     if (!modal) return;
@@ -2266,7 +2312,7 @@
   window.addEventListener('keydown',e=>{if(!root.classList.contains('kims-active'))return;if(e.key==='Escape')window.kimsCloseIntro();if(e.key==='ArrowRight')show(idx+1);if(e.key==='ArrowLeft')show(idx-1)});
   document.addEventListener('visibilitychange',()=>{if(!root.classList.contains('kims-active'))return;if(document.hidden){if(started){elapsed=Math.min(DURATION,elapsed+performance.now()-started)}stop();started=0;}else{started=0;timer=requestAnimationFrame(draw)}});
   let seen=false;try{seen=sessionStorage.getItem('kims_intro_seen_v1')==='1'}catch(e){}
-  if(!seen){root.classList.add('kims-active');root.setAttribute('aria-hidden','false');document.body.style.overflow='hidden';show(0)}
+  if(!seen && !new URLSearchParams(location.search).has('coleccion') && !new URLSearchParams(location.search).has('producto')){root.classList.add('kims-active');root.setAttribute('aria-hidden','false');document.body.style.overflow='hidden';show(0)}
 })();
 </script>
 
