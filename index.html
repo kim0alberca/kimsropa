@@ -2163,7 +2163,17 @@
       text += "Subtotal: S/ " + total.toFixed(2) + "\n";
     }
     text += "TOTAL PRODUCTOS: S/ " + finalTotal.toFixed(2) + "\n";
-    text += "ENTREGA: " + kimsDeliveryInfo(delivery, Math.round(finalTotal*100)/100) + "\n\n";
+    const netDelivery = Math.round(finalTotal*100)/100;
+    if (delivery === 'Punto de encuentro') {
+      const deliveryFee = netDelivery >= 100 ? 0 : 5;
+      text += "\nENTREGA CÉNTRICA: " + (deliveryFee === 0 ? "GRATIS" : "S/ 5.00") + "\n\n";
+      text += "-----------------------------------\n*TOTAL A PAGAR: S/ " + (netDelivery + deliveryFee).toFixed(2) + "*\n-----------------------------------\n\n";
+      text += "Lugar y horario por coordinar.\n\n";
+    } else {
+      text += "\nENTREGA: " + kimsDeliveryInfo(delivery, netDelivery) + "\n\n";
+      const totalLabel = delivery === 'A domicilio' ? 'SUBTOTAL DE PRODUCTOS (delivery por coordinar)' : 'TOTAL A PAGAR A KIM’S ROPA';
+      text += "-----------------------------------\n*" + totalLabel + ": S/ " + netDelivery.toFixed(2) + "*\n-----------------------------------\n\n";
+    }
     
     text += "¡GRACIAS POR TU COMPRA!";
 
