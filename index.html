@@ -54,6 +54,8 @@
       "url": "https://kim0alberca.github.io/kimsropa/",
       "logo": "https://kim0alberca.github.io/kimsropa/logo.png",
       "description": "Compra polos de anime, autos, motos, mujer y streetwear en KIM’S ROPA. Tallas XS a XXL, scrunchies de colores y envíos a todo el Perú. Elige tu estilo.",
+      "sameAs": ["https://www.facebook.com/profile.php?id=61596829562364", "https://www.instagram.com/kims_ropa/"],
+      "telephone": "+51968495402",
       "areaServed": {
         "@type": "Country",
         "name": "Perú"
@@ -830,6 +832,7 @@
   .kims-single .product-gallery img{object-fit:contain}
   #kims-product-back{margin:0 0 12px}
   #kims-product-back[hidden]{display:none!important}
+ .kims-footer{box-sizing:border-box;width:100%;max-width:1180px;margin:24px auto 12px;padding:22px 16px;background:#171717;border-top:1px solid #444;color:#ddd;font-size:.85rem;line-height:1.6}.kims-footer h2,.kims-footer h3{color:#ccff00;margin:0 0 8px}.kims-footer-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px}.kims-footer a{color:#ccff00;text-decoration:underline}.kims-social{display:flex;flex-wrap:wrap;gap:12px}.kims-footer small{display:block;margin-top:20px;color:#aaa;text-align:center}
 </style>
 </head>
 
@@ -865,7 +868,7 @@
 
   <!-- AVISO DINÁMICO DE ENVÍO GRATIS -->
   <div id="shipping-banner">
-    🚚 ¡Envío GRATIS en pedidos mayores a S/ 100!
+    🚚 Entrega gratis en puntos céntricos de Piura desde S/100 después de descuentos.
   </div>
 
   <!-- PANEL SUPERIOR FIJO -->
@@ -902,6 +905,7 @@
     </div>
   </div>
 
+<footer class="kims-footer" aria-label="Información de la tienda"><h2>Compra con confianza</h2><div class="kims-footer-grid"><section><h3>Envíos y entregas</h3><p>Recojo gratuito previa coordinación. Puntos céntricos de Piura: S/5; gratis desde S/100 después de descuentos. Domicilio: tarifa según ubicación. Shalom: flete pagado por el cliente en destino.</p><a href="envios.html">Ver política de envíos</a></section><section><h3>Atención al cliente</h3><p><a href="devoluciones.html">Cambios y devoluciones</a></p><a href="https://wa.me/51968495402" target="_blank" rel="noopener noreferrer">Consultar por WhatsApp</a></section><section><h3>Síguenos</h3><div class="kims-social"><a href="https://www.facebook.com/profile.php?id=61596829562364" target="_blank" rel="noopener noreferrer">ⓕ Facebook</a><a href="https://www.instagram.com/kims_ropa/" target="_blank" rel="noopener noreferrer">◎ Instagram</a><a href="https://wa.me/51968495402" target="_blank" rel="noopener noreferrer">◉ WhatsApp</a></div></section></div><small>© 2026 KIM’S ROPA</small></footer>
   <!-- VISTA DE PEDIDO -->
   <div id="order-view-container">
     <div class="order-view-header">
@@ -981,15 +985,20 @@
     <div class="form-group">
       <label>Tipo de Entrega:</label>
       <select id="client-delivery" onchange="checkDeliveryType()">
-        <option value="Tienda">Tienda</option>
+        <option value="Tienda">Recojo gratuito (previa coordinación)</option>
+        <option value="Punto de encuentro">Punto de encuentro en Piura</option>
         <option value="A domicilio">A domicilio</option>
         <option value="Envío por Agencia Shalom">Envío por Agencia Shalom</option>
       </select>
     </div>
 
+    <div class="form-group" id="meeting-group" style="display:none">
+      <label for="client-meeting">¿Qué punto de encuentro te queda más cerca?</label>
+      <input id="client-meeting" type="text" placeholder="Ej. Real Plaza, Open Plaza, Plaza de Armas">
+    </div>
     <div class="form-group" id="address-detail-group" style="display: none;">
       <label>Dirección exacta de domicilio:</label>
-      <input type="text" id="client-address-detail" placeholder="Ej. Av. Larco 123, dpto 402">
+      <input type="text" id="client-address-detail" placeholder="Distrito, urbanización, calle y número">
     </div>
 
     <div class="form-group" id="agency-detail-group" style="display: none;">
@@ -1002,6 +1011,11 @@
       <input type="text" id="client-address" placeholder="Calle, número o referencia">
     </div>
 
+    <div class="form-group" id="alternative-group" style="display:none">
+      <label for="client-alternative">Punto de encuentro alternativo (opcional)</label>
+      <input id="client-alternative" placeholder="Lugar conocido cerca de ti">
+    </div>
+    <div id="delivery-summary" aria-live="polite" style="padding:12px;margin:10px 0;border:1px solid #536522;border-radius:8px;background:#202619;color:#e8f5ce;font-size:.85rem;line-height:1.6"></div>
     <div class="form-group">
       <label>Método de Pago Preferido:</label>
       <select id="client-payment">
@@ -1195,19 +1209,20 @@
     const agencyDetailGroup = document.getElementById('agency-detail-group');
     const addressGroup = document.getElementById('address-group');
 
-    if (deliveryType === 'Tienda') {
-      addressDetailGroup.style.display = 'none';
-      agencyDetailGroup.style.display = 'none';
-      addressGroup.style.display = 'none';
-    } else if (deliveryType === 'A domicilio') {
-      addressDetailGroup.style.display = 'flex';
-      agencyDetailGroup.style.display = 'none';
-      addressGroup.style.display = 'flex';
-    } else if (deliveryType === 'Envío por Agencia Shalom') {
-      addressDetailGroup.style.display = 'none';
-      agencyDetailGroup.style.display = 'flex';
-      addressGroup.style.display = 'flex';
-    }
+    addressDetailGroup.style.display = deliveryType === 'A domicilio' ? 'flex' : 'none';
+    agencyDetailGroup.style.display = deliveryType === 'Envío por Agencia Shalom' ? 'flex' : 'none';
+    addressGroup.style.display = deliveryType === 'Tienda' ? 'none' : 'flex';
+    document.getElementById('meeting-group').style.display = deliveryType === 'Punto de encuentro' ? 'flex' : 'none';
+    document.getElementById('alternative-group').style.display = deliveryType === 'A domicilio' ? 'flex' : 'none';
+    const net = Math.round(cart.reduce((sum,i)=>sum+Number(i.price)*Number(i.qty),0)*(1-couponDiscount)*100)/100;
+    const info = kimsDeliveryInfo(deliveryType, net);
+    document.getElementById('delivery-summary').textContent = 'Productos: S/ '+net.toFixed(2)+' · '+info;
+  }
+  function kimsDeliveryInfo(method, net) {
+    if(method === 'Punto de encuentro') return net >= 100 ? 'Entrega céntrica GRATIS. Lugar y horario por coordinar.' : 'Entrega céntrica: S/5.00 aparte. Total previsto: S/ '+(net+5).toFixed(2)+'. Lugar y horario por coordinar.';
+    if(method === 'A domicilio') return 'Delivery según ubicación. Confirmamos tarifa por WhatsApp antes del pago. Entrega estimada: 1 a 2 días.';
+    if(method === 'Envío por Agencia Shalom') return 'Flete pagado directamente a Shalom en destino, no incluido. Entrega estimada: 3 a 5 días.';
+    return 'Recojo gratuito. Coordinamos lugar y horario por WhatsApp.';
   }
 
   window.addEventListener('DOMContentLoaded', () => {
@@ -1760,27 +1775,28 @@
     if (shippingBanner) {
       if (totalPrice > 0) {
         shippingBanner.style.display = 'block';
-        if (totalPrice >= 100) {
+        if (Math.round(finalTotal*100) >= 10000) {
           shippingBanner.style.background = '#00ff88';
           shippingBanner.style.color = '#000';
-          shippingBanner.innerText = '🎉 ¡Felicidades! Tienes ENVÍO GRATIS';
+          shippingBanner.innerText = '🎉 ¡Entrega gratis en puntos céntricos de Piura!';
         } else {
-          const falta = (100 - totalPrice).toFixed(2);
+          const falta = (100 - Math.round(finalTotal*100)/100).toFixed(2);
           shippingBanner.style.background = '#004400';
           shippingBanner.style.color = '#ccff00';
-          shippingBanner.innerText = `🚚 Te faltan S/ ${falta} para el ENVÍO GRATIS`;
+          shippingBanner.innerText = `🚚 Te faltan S/ ${falta} para entrega gratis en puntos céntricos de Piura`;
         }
       } else {
-        shippingBanner.style.display = 'none';
+        shippingBanner.style.display = 'block';
+        shippingBanner.innerText = '🚚 Entrega gratis en puntos céntricos de Piura desde S/100 después de descuentos.';
       }
     }
 
     const upsellContainer = document.getElementById('upsell-container');
     const upsellText = document.getElementById('upsell-text');
     if (upsellContainer && upsellText) {
-      if (totalPrice > 0 && totalPrice < 100) {
-        const falta = (100 - totalPrice).toFixed(2);
-        upsellText.innerText = `💡 ¡Agrega S/ ${falta} más a tu pedido y obtén ENVÍO GRATIS a todo el Perú!`;
+      if (totalPrice > 0 && Math.round(finalTotal*100) < 10000) {
+        const falta = (100 - Math.round(finalTotal*100)/100).toFixed(2);
+        upsellText.innerText = `💡 ¡Agrega S/ ${falta} más a tu pedido y obtén entrega gratis en puntos céntricos de Piura!`;
         upsellContainer.style.display = 'block';
       } else {
         upsellContainer.style.display = 'none';
@@ -1853,6 +1869,7 @@
 
     updateCartUI();
     catalogContainer.style.display = 'none';
+    document.querySelector('.kims-footer').hidden = true;
     // Las portadas son para explorar productos, no para la vista del pedido.
     const collectionsSection = document.getElementById('kims-collections');
     if (collectionsSection) collectionsSection.hidden = true;
@@ -1887,6 +1904,7 @@
 
     orderView.classList.remove('show');
     catalogContainer.style.display = 'block';
+    document.querySelector('.kims-footer').hidden = false;
     // Al volver a comprar, recuperar las portadas si hay colecciones disponibles.
     const collectionsSection = document.getElementById('kims-collections');
     const collectionsGrid = document.getElementById('kims-collections-grid');
@@ -1905,6 +1923,7 @@
     const modal = document.getElementById('checkout-modal');
     if (!modal) return;
 
+    checkDeliveryType();
     modal.style.display = 'flex';
     document.body.classList.add('modal-open');
 
@@ -2029,7 +2048,10 @@
     const delivery = document.getElementById('client-delivery').value;
     
     let locationDetail = "";
-    if (delivery === 'A domicilio') {
+    if (delivery === 'Punto de encuentro') {
+      locationDetail = document.getElementById('client-meeting').value.trim();
+      if (!locationDetail) { showToast('⚠️ Indica un punto de encuentro cercano.'); return; }
+    } else if (delivery === 'A domicilio') {
       locationDetail = document.getElementById('client-address-detail').value.trim();
       if (!locationDetail) {
         showToast("⚠️ Ingresa la dirección exacta.");
@@ -2092,7 +2114,11 @@
     text += "CELULAR / WHATSAPP: " + phone + "\n";
     text += "TIPO DE ENTREGA: " + delivery + "\n";
     
-    if (delivery === 'A domicilio') {
+    if (delivery === 'Punto de encuentro') {
+      text += "PUNTO DE ENCUENTRO: " + locationDetail + "\n";
+    } else if (delivery === 'A domicilio') {
+      const alternative = document.getElementById('client-alternative').value.trim();
+      if (alternative) text += "PUNTO ALTERNATIVO: " + alternative + "\n";
       text += "DIRECCIÓN EXACTA DE DOMICILIO: " + locationDetail + "\n";
     } else if (delivery === 'Envío por Agencia Shalom') {
       text += "AGENCIA EXACTA Y CIUDAD (SHALOM): " + locationDetail + "\n";
@@ -2136,10 +2162,8 @@
       text += "CUPON APLICADO (" + appliedCoupon + "): " + porc + "% DE DESCUENTO\n";
       text += "Subtotal: S/ " + total.toFixed(2) + "\n";
     }
-    if (total >= 100) {
-      text += "ENVIO: ¡GRATIS (Superó S/ 100)!\n";
-    }
-    text += "TOTAL A PAGAR: S/ " + finalTotal.toFixed(2) + "\n\n";
+    text += "TOTAL PRODUCTOS: S/ " + finalTotal.toFixed(2) + "\n";
+    text += "ENTREGA: " + kimsDeliveryInfo(delivery, Math.round(finalTotal*100)/100) + "\n\n";
     
     text += "¡GRACIAS POR TU COMPRA!";
 
@@ -2203,7 +2227,9 @@
     const delivery = document.getElementById('client-delivery').value;
     
     let locationDetail = "";
-    if (delivery === 'A domicilio') {
+    if (delivery === 'Punto de encuentro') {
+      locationDetail = document.getElementById('client-meeting').value.trim();
+    } else if (delivery === 'A domicilio') {
       locationDetail = document.getElementById('client-address-detail').value.trim();
     } else if (delivery === 'Envío por Agencia Shalom') {
       locationDetail = document.getElementById('client-agency-detail').value.trim();
@@ -2285,7 +2311,7 @@
           data += "DNI Recibe: " + dni + "\n";
           data += "Tipo Entrega: " + delivery + "\n";
           if (locationDetail && delivery !== 'Tienda') {
-            data += (delivery === 'A domicilio' ? "Direccion: " : "Agencia: ") + locationDetail + "\n";
+            data += (delivery === 'A domicilio' ? "Direccion: " : delivery === 'Punto de encuentro' ? "Punto: " : "Agencia: ") + locationDetail + "\n";
           }
           if (address && delivery !== 'Tienda') {
             data += "Ref: " + address + "\n";
@@ -2312,7 +2338,8 @@
           if (discToPrint > 0) {
             data += "Desc. (" + Math.round(discToPrint*100) + "%): -S/ " + discountAmount.toFixed(2) + "\n";
           }
-          data += doubleSize + boldOn + "TOTAL: S/ " + finalTotal.toFixed(2) + "\n" + normalSize + boldOff;
+          data += "Entrega: " + kimsDeliveryInfo(delivery, Math.round(finalTotal*100)/100) + "\n";
+          data += doubleSize + boldOn + "TOTAL PRODUCTOS: S/ " + finalTotal.toFixed(2) + "\n" + normalSize + boldOff;
           data += "--------------------------------\n";
           
           data += center;
