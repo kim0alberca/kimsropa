@@ -825,6 +825,11 @@
   #kims-intro .ki-prev,#kims-intro .ki-next{border:1px solid #555;background:#222;color:#fff;border-radius:10px;min-width:48px;cursor:pointer;font-size:20px}
   @media(max-height:550px){#kims-intro .ki-frame{height:68dvh}#kims-intro .ki-controls{padding-top:6px}#kims-intro .ki-enter{padding:9px}}
 
+  .catalog-grid.kims-single{grid-template-columns:minmax(0,440px);justify-content:center}
+  .kims-single .product-gallery{height:clamp(240px,48vw,420px)}
+  .kims-single .product-gallery img{object-fit:contain}
+  #kims-product-back{margin:0 0 12px}
+  #kims-product-back[hidden]{display:none!important}
 </style>
 </head>
 
@@ -888,6 +893,7 @@
 
   <!-- CATÁLOGO -->
   <div id="catalog-container">
+    <button id="kims-product-back" class="back-catalog-btn" type="button" hidden onclick="kimsExitProduct()">← Ver toda la colección</button>
     <div id="catalog-grid" class="catalog-grid">Cargando productos...</div>
     <div id="pagination-controls" class="pagination-container" style="display: none;">
       <button class="page-btn" id="prev-page-btn" onclick="changePage(-1)">← Anterior</button>
@@ -1091,10 +1097,14 @@
   const kimsBase = 'https://kim0alberca.github.io/kimsropa/';
   const kimsSlug = value => String(value).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
   function kimsProductKey(p) { return kimsSlug(p.categoria)+'--'+kimsSlug(p.nombre); }
-  function kimsLink(category, product) {
+  let kimsFocusedProduct = null;
+  function kimsLink(category, product, size, color, pack) {
     const u = new URL(kimsBase);
     if(category && category !== 'TODOS') u.searchParams.set('coleccion', kimsSlug(category));
     if(product) u.searchParams.set('producto', kimsProductKey(product));
+    if(size) u.searchParams.set('talla', size);
+    if(color) u.searchParams.set('color', kimsSlug(color));
+    if(pack) u.searchParams.set('pack', pack);
     return u.href;
   }
   function kimsItems() {
@@ -1125,16 +1135,47 @@
     const requested = kimsSlug(q.get('coleccion') || '');
     const aliases = {anime:['anime'],autos:['auto','carro'],motos:['moto','biker'],mujer:['mujer','dama'],scrunchies:['scrunch'],streetwear:['streetwear']};
     const category = product ? product.categoria : (allProducts.find(p=>kimsSlug(p.categoria)===requested) || (requested && allProducts.find(p=>(aliases[requested]||[]).some(t=>kimsSlug(p.categoria).includes(t)))))?.categoria;
+    if(product) { kimsShowProduct(product,q); return; }
     if(category) {
       const btn = [...document.querySelectorAll('#filter-bar .filter-btn')].find(b=>b.textContent.trim()===category);
-      if(btn) { setCategory(category,btn); if(!product) requestAnimationFrame(()=>document.getElementById('catalog-container').scrollIntoView({block:'start'})); }
+      if(btn) setCategory(category,btn);
     }
-    if(product) {
-      const pos = filteredProducts.indexOf(product);
-      if(pos>=0) { currentPage=Math.floor(pos/itemsPerPage)+1; renderProducts(); requestAnimationFrame(()=>document.getElementById('gallery-'+product.id)?.scrollIntoView({block:'center'})); }
-      history.replaceState(null,'',kimsLink(product.categoria,product));
-      kimsView(product);
+    if(q.has('producto')) showToast('Producto no encontrado. Explora el catálogo.');
+  }
+  function kimsShowProduct(p,q = new URLSearchParams()) {
+    kimsFocusedProduct = p;
+    currentCategory = p.categoria;
+    document.getElementById('search-input').value = '';
+    document.querySelectorAll('#filter-bar .filter-btn').forEach(b=>b.classList.toggle('active',b.textContent.trim()===p.categoria));
+    filteredProducts = [p]; currentPage = 1;
+    document.getElementById('kims-collections').hidden = true;
+    renderProducts();
+    const size = document.getElementById('size-'+p.id);
+    const wantedSize = String(q.get('talla')||'').toUpperCase();
+    if(size && p.prices[wantedSize]>0 && !isScrunchie(p)) size.value=wantedSize;
+    const pack = document.getElementById('scrunchies-pack-'+p.id);
+    if(pack && [1,2,4].includes(Number(q.get('pack')))) {pack.value=q.get('pack');renderScrunchieColors(p.id);}
+    const idx = p.variants.findIndex(v=>kimsSlug(v.color)===kimsSlug(q.get('color')||''));
+    if(idx>=0) {
+      const dot=document.querySelectorAll('#catalog-grid .color-dot')[idx];
+      if(dot) selectColor(p.id,p.variants[idx].color,idx,dot);
+      if(pack) document.querySelectorAll('#scrunchies-colors-'+p.id+' select').forEach(el=>{if([...el.options].some(o=>o.value===p.variants[idx].color))el.value=p.variants[idx].color;});
     }
+    updateCardPrice(p.id);
+    kimsSyncProductLink(p);
+    kimsView(p);
+    requestAnimationFrame(()=>document.getElementById('catalog-container').scrollIntoView({block:'start'}));
+  }
+  function kimsSyncProductLink(p) {
+    if(kimsFocusedProduct!==p) return;
+    const pack = isScrunchie(p) ? selectedPack(p.id) : null;
+    const color = pack ? document.querySelector('#scrunchies-colors-'+p.id+' select')?.value : document.getElementById('selected-color-'+p.id)?.value;
+    const size = pack ? null : document.getElementById('size-'+p.id)?.value;
+    history.replaceState(null,'',kimsLink(p.categoria,p,size,color,pack));
+  }
+  function kimsExitProduct() {
+    const btn=[...document.querySelectorAll('#filter-bar .filter-btn')].find(b=>b.textContent.trim()===currentCategory);
+    if(btn) setCategory(currentCategory,btn);
   }
   function showToast(message) {
     const toast = document.createElement('div');
@@ -1402,6 +1443,8 @@
     const grid = document.getElementById('catalog-grid');
     const paginationContainer = document.getElementById('pagination-controls');
     grid.innerHTML = '';
+    grid.classList.toggle('kims-single',!!kimsFocusedProduct);
+    document.getElementById('kims-product-back').hidden = !kimsFocusedProduct;
 
     if(filteredProducts.length === 0) {
       grid.innerHTML = '<div class="no-results">No se encontraron productos en esta categoría.</div>';
@@ -1490,11 +1533,16 @@
       `;
       const seen = () => { if(card.dataset.kimsViewed) return; card.dataset.kimsViewed='1'; kimsView(p); };
       card.addEventListener('click', event => { if(event.target.closest('button,select,.color-dot,img,a')) seen(); }, true);
-      card.addEventListener('change', seen);
+      card.addEventListener('change', () => {seen(); kimsSyncProductLink(p);});
       const productLink = card.querySelector('h3 a');
       productLink.addEventListener('click', event => {
         if(event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-        event.preventDefault(); history.replaceState(null,'',productLink.href);
+        event.preventDefault();
+        const q = new URLSearchParams();
+        q.set('talla',document.getElementById('size-'+p.id).value);
+        q.set('color',document.getElementById('selected-color-'+p.id).value);
+        if(isScrunchie(p)) q.set('pack',selectedPack(p.id));
+        if(kimsFocusedProduct!==p) kimsShowProduct(p,q);
       });
       grid.appendChild(card);
       if (isScrunchie(p)) renderScrunchieColors(p.id);
@@ -1522,6 +1570,8 @@
     dots.forEach(d => d.classList.remove('active'));
     el.classList.add('active');
 
+    const product = allProducts.find(p=>p.id===prodId);
+    if(product) kimsSyncProductLink(product);
     const gallery = document.getElementById(`gallery-${prodId}`);
     const imgTarget = document.getElementById(`img-${prodId}-${index}`);
     if (gallery && imgTarget) {
@@ -1539,6 +1589,7 @@
   }
 
   function setCategory(category, btnElement) {
+    kimsFocusedProduct = null;
     currentCategory = category;
     history.replaceState(null,'',kimsLink(category));
     if (category !== 'TODOS') kimsTrack('kims_ver_coleccion', {coleccion: category});
@@ -1551,6 +1602,7 @@
   }
 
   function applyFilters() {
+    if(kimsFocusedProduct) { kimsFocusedProduct=null; history.replaceState(null,'',kimsLink(currentCategory)); }
     const searchInput = document.getElementById('search-input');
     const searchTerm = searchInput ? searchInput.value.toLowerCase().trim() : '';
 
