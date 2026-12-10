@@ -9,7 +9,7 @@
     gtag('js', new Date());
   </script>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
   <!-- FAVICON -->
   <link rel="icon" type="image/png" href="logo.png">
@@ -138,6 +138,7 @@
 
     #welcome-banner img {
       width: 100%;
+      height: auto;
       max-height: 150px;
       object-fit: cover;
       display: block;
@@ -342,6 +343,8 @@
 
     .product-gallery img {
       min-width: 100%;
+      width: 100%;
+      flex: 0 0 100%;
       height: 100%;
       object-fit: cover;
       scroll-snap-align: start;
@@ -384,7 +387,7 @@
     .no-results {
       grid-column: 1 / -1;
       text-align: center;
-      color: #888;
+      color: #aaa;
       padding: 40px 10px;
       font-size: 0.9rem;
     }
@@ -434,7 +437,7 @@
     .selector-group label {
       display: block;
       font-size: 0.7rem;
-      color: #888;
+      color: #aaa;
       margin-bottom: 3px;
       text-transform: uppercase;
     }
@@ -567,7 +570,7 @@
     .order-item-info p {
       margin: 0 0 8px 0;
       font-size: 0.75rem;
-      color: #888;
+      color: #aaa;
     }
 
     .order-item-price-box {
@@ -584,7 +587,7 @@
     .order-empty-box {
       text-align: center;
       padding: 50px 20px;
-      color: #888;
+      color: #aaa;
     }
 
     .order-empty-box h3 {
@@ -841,9 +844,9 @@
 <!-- Presentación de colecciones KIM'S ROPA: no modifica el catálogo -->
 <div id="kims-intro" role="dialog" aria-modal="true" aria-label="Colecciones KIM'S ROPA" aria-hidden="true">
  <div class="ki-frame" id="ki-frame">
-  <img class="ki-photo" id="ki-photo" src="carrusel-autos.webp" alt="Colección Autos">
+  <img class="ki-photo" id="ki-photo" src="carrusel-autos.webp" width="1100" height="1100" fetchpriority="high" alt="Colección Autos">
   <div class="ki-top" id="ki-progress" aria-hidden="true"></div>
-  <div class="ki-brand"><img src="logo-original-kims.png" alt="">KIM'S ROPA</div>
+  <div class="ki-brand"><img src="logo-original-kims.png" width="1936" height="1447" alt="">KIM'S ROPA</div>
   <button class="ki-close" type="button" onclick="kimsCloseIntro()" aria-label="Cerrar presentación">×</button>
   <div class="ki-bottom"><strong id="ki-caption">COLECCIÓN AUTOS</strong></div>
  </div>
@@ -859,7 +862,7 @@
 
   <!-- BANNER SUPERIOR DE BIENVENIDA -->
   <h1 id="welcome-banner" style="margin:0;font-size:inherit;font-weight:inherit;">
-    <img src="https://raw.githubusercontent.com/kim0alberca/kimsropa/main/banner-bienvenida.jpg" alt="KIM’S ROPA, tienda virtual de polos estampados y accesorios">
+    <img src="banner-bienvenida.jpg" width="851" height="315" decoding="async" alt="KIM’S ROPA, tienda virtual de polos estampados y accesorios">
   </h1>
 
   <section class="trust-strip" aria-label="Información de compra">
@@ -921,7 +924,7 @@
 
     <div class="order-view-footer" style="margin-bottom: 10px; padding: 10px;">
       <div style="display: flex; gap: 8px;">
-        <input type="text" id="coupon-input" placeholder="¿Tienes un código?" style="flex:1; background:#111; color:#fff; border:1px solid #333; padding:8px; border-radius:4px; text-transform:uppercase; font-size: 0.8rem;">
+        <input type="text" id="coupon-input" aria-label="Código de cupón" placeholder="¿Tienes un código?" style="flex:1; background:#111; color:#fff; border:1px solid #333; padding:8px; border-radius:4px; text-transform:uppercase; font-size: 0.8rem;">
         <button type="button" onclick="applyCoupon()" style="background:#444; color:#fff; border:none; padding:8px 12px; border-radius:4px; cursor:pointer; font-size: 0.75rem; font-weight:bold;">Aplicar</button>
       </div>
       <div id="coupon-message" style="font-size: 0.75rem; color: #ccff00; margin-top: 5px;"></div>
@@ -968,22 +971,22 @@
     <h3>📝 TUS DATOS DE ENVÍO</h3>
     
     <div class="form-group">
-      <label>Nombres y Apellidos:</label>
+      <label for="client-name">Nombres y Apellidos:</label>
       <input type="text" id="client-name" placeholder="Ej. Juan Pérez">
     </div>
 
     <div class="form-group">
-      <label>Celular / WhatsApp (9 dígitos):</label>
+      <label for="client-phone">Celular / WhatsApp (9 dígitos):</label>
       <input type="tel" id="client-phone" placeholder="Ej. 999888777" maxlength="9">
     </div>
 
     <div class="form-group">
-      <label>DNI (8 dígitos):</label>
+      <label for="client-dni">DNI (8 dígitos):</label>
       <input type="text" id="client-dni" placeholder="Número de DNI" maxlength="8">
     </div>
 
     <div class="form-group">
-      <label>Tipo de Entrega:</label>
+      <label for="client-delivery">Tipo de Entrega:</label>
       <select id="client-delivery" onchange="checkDeliveryType()">
         <option value="Tienda">Recojo gratuito (previa coordinación)</option>
         <option value="Punto de encuentro">Punto de encuentro en Piura</option>
@@ -997,17 +1000,17 @@
       <input id="client-meeting" type="text" placeholder="Ej. Real Plaza, Open Plaza, Plaza de Armas">
     </div>
     <div class="form-group" id="address-detail-group" style="display: none;">
-      <label>Dirección exacta de domicilio:</label>
+      <label for="client-address-detail">Dirección exacta de domicilio:</label>
       <input type="text" id="client-address-detail" placeholder="Distrito, urbanización, calle y número">
     </div>
 
     <div class="form-group" id="agency-detail-group" style="display: none;">
-      <label>Agencia exacta y Ciudad (Shalom):</label>
+      <label for="client-agency-detail">Agencia exacta y Ciudad (Shalom):</label>
       <input type="text" id="client-agency-detail" placeholder="Ej. Shalom Óvalo Puno, Trujillo Centro, etc.">
     </div>
 
     <div class="form-group" id="address-group" style="display: none;">
-      <label id="address-label">Referencia adicional:</label>
+      <label id="address-label" for="client-address">Referencia adicional:</label>
       <input type="text" id="client-address" placeholder="Calle, número o referencia">
     </div>
 
@@ -1017,7 +1020,7 @@
     </div>
     <div id="delivery-summary" aria-live="polite" style="padding:12px;margin:10px 0;border:1px solid #536522;border-radius:8px;background:#202619;color:#e8f5ce;font-size:.85rem;line-height:1.6"></div>
     <div class="form-group">
-      <label>Método de Pago Preferido:</label>
+      <label for="client-payment">Método de Pago Preferido:</label>
       <select id="client-payment">
         <option value="Yape">Yape</option>
         <option value="Plin">Plin</option>
@@ -1039,7 +1042,7 @@
     
     <!-- Los cupones se entregan únicamente después de confirmar el pago en el panel de ventas. -->
 
-    <textarea id="final-order-text" class="order-textarea" readonly></textarea>
+    <textarea id="final-order-text" aria-label="Resumen del pedido" class="order-textarea" readonly></textarea>
     
     <button type="button" class="action-btn-main" style="background:#00ff88; color:#000; padding:10px;" onclick="copyOrderText()">📋 COPIAR TEXTO DEL PEDIDO</button>
     
@@ -1433,6 +1436,7 @@
       img.src = item.image;
       img.alt = (item.name === 'SCRUNCHIES' ? 'Scrunchies de colores' : 'Polos estampados - colección ' + item.name) + ' | KIM’S ROPA';
       img.loading = 'lazy';
+      img.decoding = 'async';
       const label = document.createElement('span');
       label.textContent = item.name;
       button.append(img, label);
@@ -1518,16 +1522,16 @@
           <input type="hidden" id="selected-color-${p.id}" value="${initialColor}">
 
           <h3 style="margin: 0 0 4px 0; font-size: 1rem; color: #fff; text-transform: uppercase;"><a href="${escapeHtml(kimsLink(p.categoria,p))}" style="color:inherit;text-decoration:none;">${escapeHtml(p.nombre)}</a></h3>
-          <p style="color: #888; font-size: 0.75rem; margin-bottom: 8px; font-style: italic;">${p.caracteristicas}</p>
+          <p style="color: #aaa; font-size: 0.75rem; margin-bottom: 8px; font-style: italic;">${p.caracteristicas}</p>
 
           <div class="selector-group">
             ${isScrunchie(p) ? `<label>Elige tu promoción:</label>
-              <select class="size-select" id="scrunchies-pack-${p.id}" onchange="updateCardPrice(${p.id}); renderScrunchieColors(${p.id})">
+              <select class="size-select" id="scrunchies-pack-${p.id}" aria-label="Paquete de scrunchies" onchange="updateCardPrice(${p.id}); renderScrunchieColors(${p.id})">
                 <option value="1">1 scrunchie — S/ 3.00</option>
                 <option value="2">2 scrunchies — S/ 5.00</option>
                 <option value="4">4 scrunchies — S/ 10.00</option>
               </select><div id="scrunchies-colors-${p.id}"></div>` : `<label>Talla:</label>`}
-            <select class="size-select" id="size-${p.id}" onchange="updateCardPrice(${p.id})" ${isScrunchie(p) ? 'style="display:none"' : ''}>
+            <select class="size-select" id="size-${p.id}" aria-label="Talla" onchange="updateCardPrice(${p.id})" ${isScrunchie(p) ? 'style="display:none"' : ''}>
               ${Object.keys(p.prices).map(size => `
                 <option value="${size}" ${size === defaultSize ? 'selected' : ''} ${p.prices[size] <= 0 ? 'disabled' : ''}>Talla ${size}${p.prices[size] <= 0 ? ' (no disponible)' : ''}</option>
               `).join('')}
@@ -1538,7 +1542,7 @@
             <label style="text-align:center; margin-bottom:4px;">${isScrunchie(p) ? 'Cantidad de paquetes:' : 'Cantidad:'}</label>
             <div class="qty-controls">
               <button class="qty-btn" type="button" onclick="changeQty(${p.id}, -1)">-</button>
-              <input type="text" class="qty-input" id="qty-${p.id}" value="1" readonly>
+              <input type="text" class="qty-input" id="qty-${p.id}" aria-label="Cantidad" value="1" readonly>
               <button class="qty-btn" type="button" onclick="changeQty(${p.id}, 1)">+</button>
             </div>
           </div>
@@ -1806,7 +1810,7 @@
     const orderViewTotal = document.getElementById('order-view-total-price');
     if(orderViewTotal) {
       if (couponDiscount > 0) {
-        orderViewTotal.innerHTML = `<s style="color:#888; font-size:0.9rem;">S/ ${totalPrice.toFixed(2)}</s> <strong>S/ ${finalTotal.toFixed(2)}</strong>`;
+        orderViewTotal.innerHTML = `<s style="color:#aaa; font-size:0.9rem;">S/ ${totalPrice.toFixed(2)}</s> <strong>S/ ${finalTotal.toFixed(2)}</strong>`;
       } else {
         orderViewTotal.innerHTML = `<strong>S/ ${finalTotal.toFixed(2)}</strong>`;
       }
@@ -1847,13 +1851,13 @@
         card.className = 'order-item-card';
         card.innerHTML = `
           <div style="display:flex; align-items:center; gap:10px;">
-            <img src="${item.imgUrl}" style="width: 50px; height: 50px; object-fit: cover; border-radius: 4px;" onerror="this.src='https://via.placeholder.com/50?text=Foto'">
+            <img src="${item.imgUrl}" alt="" width="50" height="50" style="width: 50px; height: 50px; object-fit: cover; border-radius: 4px;" onerror="this.src='https://via.placeholder.com/50?text=Foto'">
             <div class="order-item-info">
               <h4>${item.nombre}</h4>
               <p>${String(item.size).startsWith('PACK DE') ? 'Promoción: ' : 'Talla: '}<strong>${item.size}</strong> | ${String(item.size).startsWith('PACK DE') ? 'Colores por unidad: ' : 'Color: '}<strong>${item.color}</strong> · PU: S/ ${Number(item.price).toFixed(2)}</p>
               <div class="qty-controls" style="justify-content: flex-start;">
                 <button class="qty-btn" type="button" onclick="updateCartItemQty(${index}, -1)">-</button>
-                <input type="text" class="qty-input" value="${item.qty}" readonly>
+                <input type="text" class="qty-input" aria-label="Cantidad en carrito" value="${item.qty}" readonly>
                 <button class="qty-btn" type="button" onclick="updateCartItemQty(${index}, 1)">+</button>
               </div>
             </div>
