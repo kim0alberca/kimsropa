@@ -839,7 +839,15 @@
 
   /* CLS: reservar espacio durante la carga inicial del catálogo. */
   .app-viewport.kims-loading #catalog-container{min-height:calc(100vh + 420px)}
-  .app-viewport.kims-loading .kims-footer{visibility:hidden}
+  .app-viewport.kims-loading .kims-footer,
+  .app-viewport.kims-loading #catalog-container,
+  .app-viewport.kims-loading #kims-collections{visibility:hidden}
+  #kims-loading-status{display:none}
+  .app-viewport.kims-loading #kims-loading-status{display:block;position:absolute;top:240px;left:0;right:0;text-align:center;color:#ccc;pointer-events:none}
+  #welcome-banner{height:min(150px,37.0153vw);max-height:none}
+  #welcome-banner img{height:100%;max-height:none}
+  #shipping-banner{display:block;min-height:30px}
+  .filter-container{min-height:30px}
   .kims-footer[hidden]{display:none!important}
   @media(max-width:650px){.app-viewport.kims-loading #catalog-container{min-height:calc(100vh + 650px)}}
 </style>
@@ -850,9 +858,9 @@
 <!-- Presentación de colecciones KIM'S ROPA: no modifica el catálogo -->
 <div id="kims-intro" role="dialog" aria-modal="true" aria-label="Colecciones KIM'S ROPA" aria-hidden="true">
  <div class="ki-frame" id="ki-frame">
-  <img class="ki-photo" id="ki-photo" src="carrusel-autos.webp" width="1100" height="1100" fetchpriority="high" alt="Colección Autos">
+  <img class="ki-photo" id="ki-photo" src="carrusel-autos.webp" width="800" height="800" fetchpriority="high" alt="Colección Autos">
   <div class="ki-top" id="ki-progress" aria-hidden="true"></div>
-  <div class="ki-brand"><img src="logo-original-kims.png" width="1936" height="1447" alt="">KIM'S ROPA</div>
+  <div class="ki-brand"><img src="logo-original-kims.png" width="256" height="191" alt="">KIM'S ROPA</div>
   <button class="ki-close" type="button" onclick="kimsCloseIntro()" aria-label="Cerrar presentación">×</button>
   <div class="ki-bottom"><strong id="ki-caption">COLECCIÓN AUTOS</strong></div>
  </div>
@@ -903,6 +911,7 @@
     <div class="kims-collections-grid" id="kims-collections-grid"></div>
   </section>
 
+  <div id="kims-loading-status" role="status">Cargando productos...</div>
   <!-- CATÁLOGO -->
   <div id="catalog-container">
     <button id="kims-product-back" class="back-catalog-btn" type="button" hidden onclick="kimsExitProduct()">← Ver toda la colección</button>
@@ -1382,7 +1391,10 @@
       document.getElementById('catalog-grid').innerHTML = '<div class="no-results">Error al cargar productos.</div>';
     })
     .finally(() => {
-      document.querySelector('.app-viewport').classList.remove('kims-loading');
+      const viewport = document.querySelector('.app-viewport');
+      requestAnimationFrame(() => {
+        viewport.classList.remove('kims-loading');
+      });
     });
 
   // Promociones exclusivas para la categoría SCRUNCHIES.
@@ -1467,6 +1479,22 @@
     section.hidden = !grid.children.length || currentCategory !== 'TODOS' || !!document.getElementById('search-input').value.trim() || (orderView && orderView.classList.contains('show'));
   }
 
+  // Miniaturas solo para la presentación web; conservar URL original para pedidos.
+  function kimsDisplayImage(url, large = false) {
+    const value = String(url || '');
+    if (/^https:\/\/lh3\.googleusercontent\.com\/d\/[a-zA-Z0-9_-]+$/.test(value)) {
+      return value + (large ? '=w1000' : '=w640');
+    }
+    return value;
+  }
+  function kimsImageFallback(img) {
+    if (img.dataset.original && img.getAttribute('src') !== img.dataset.original) {
+      img.src = img.dataset.original;
+    } else {
+      img.onerror = null;
+      img.removeAttribute('src');
+    }
+  }
   function renderProducts() {
     const grid = document.getElementById('catalog-grid');
     const paginationContainer = document.getElementById('pagination-controls');
@@ -1504,12 +1532,12 @@
           <div class="product-gallery" id="gallery-${p.id}">
             ${p.variants.map((v, idx) => `
               <img 
-                src="${v.url}" 
+                src="${escapeHtml(kimsDisplayImage(v.url, !!kimsFocusedProduct))}" data-original="${escapeHtml(v.url)}" 
                 id="img-${p.id}-${idx}" 
                 data-color="${v.color}"
                 alt="${escapeHtml(p.nombre + (v.color === 'ÚNICO' ? '' : ' - color ' + v.color) + ' | KIM’S ROPA')}" 
                 loading="lazy" decoding="async" 
-                onerror="this.src='https://via.placeholder.com/300x300?text=Producto'"
+                onerror="kimsImageFallback(this)"
               >
             `).join('')}
           </div>
