@@ -836,6 +836,12 @@
   #kims-product-back{margin:0 0 12px}
   #kims-product-back[hidden]{display:none!important}
  .kims-footer{box-sizing:border-box;width:100%;max-width:1180px;margin:24px auto 12px;padding:22px 16px;background:#171717;border-top:1px solid #444;color:#ddd;font-size:.85rem;line-height:1.6}.kims-footer h2,.kims-footer h3{color:#ccff00;margin:0 0 8px}.kims-footer-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px}.kims-footer a{color:#ccff00;text-decoration:underline}.kims-social{display:flex;flex-wrap:wrap;gap:12px}.kims-footer small{display:block;margin-top:20px;color:#aaa;text-align:center}
+
+  /* CLS: reservar espacio durante la carga inicial del catálogo. */
+  .app-viewport.kims-loading #catalog-container{min-height:calc(100vh + 420px)}
+  .app-viewport.kims-loading .kims-footer{visibility:hidden}
+  .kims-footer[hidden]{display:none!important}
+  @media(max-width:650px){.app-viewport.kims-loading #catalog-container{min-height:calc(100vh + 650px)}}
 </style>
 </head>
 
@@ -858,7 +864,7 @@
 </div>
 
 
-<div class="app-viewport">
+<div class="app-viewport kims-loading">
 
   <!-- BANNER SUPERIOR DE BIENVENIDA -->
   <h1 id="welcome-banner" style="margin:0;font-size:inherit;font-weight:inherit;">
@@ -1374,6 +1380,9 @@
     .catch(err => {
       console.error("Error:", err);
       document.getElementById('catalog-grid').innerHTML = '<div class="no-results">Error al cargar productos.</div>';
+    })
+    .finally(() => {
+      document.querySelector('.app-viewport').classList.remove('kims-loading');
     });
 
   // Promociones exclusivas para la categoría SCRUNCHIES.
