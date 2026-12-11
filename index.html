@@ -1158,7 +1158,7 @@
   function kimsView(p) {
     if (kimsViewedProducts.has(String(p.id))) return;
     kimsViewedProducts.add(String(p.id));
-    const price = isScrunchie(p) ? SCRUNCHIES_PACKS[1] : Object.values(p.prices).find(v=>v>0)||0;
+    const price = isScrunchie(p) ? SCRUNCHIES_PACKS[1] : (['XS','S','M','L','XL','XXL','2','4','6','8','10','12','14','16'].map(t=>p.prices[t]).find(v=>v>0)||0);
     kimsTrack('view_item',{currency:'PEN',value:price,items:[{item_id:String(p.id),item_name:p.nombre,item_category:p.categoria,price:price,quantity:1}]});
   }
   function kimsOpenLink() {
@@ -1184,7 +1184,7 @@
     renderProducts();
     const size = document.getElementById('size-'+p.id);
     const wantedSize = String(q.get('talla')||'').toUpperCase();
-    if(size && p.prices[wantedSize]>0 && !isScrunchie(p)) size.value=wantedSize;
+    if(size && p.prices[wantedSize]>0 && !isScrunchie(p)){const g=/^\d+$/.test(wantedSize)?'INFANTIL':'ADULTO',el=document.getElementById('publico-'+p.id);if([...el.options].some(o=>o.value===g)){el.value=g;kimsCambiarPublico(p.id);if([...size.options].some(o=>o.value===wantedSize))size.value=wantedSize;}}
     const pack = document.getElementById('scrunchies-pack-'+p.id);
     if(pack && [1,2,4].includes(Number(q.get('pack')))) {pack.value=q.get('pack');renderScrunchieColors(p.id);}
     const idx = p.variants.findIndex(v=>kimsSlug(v.color)===kimsSlug(q.get('color')||''));
@@ -1297,19 +1297,43 @@
     });
   }
 
+  // CSV: conserva columnas vacías y comas dentro de campos entre comillas.
+  function kimsParseCatalog(text) {
+    const rows=[]; let row=[], field='', quoted=false;
+    text=String(text).replace(/^\uFEFF/,'');
+    for(let i=0;i<text.length;i++) {
+      const c=text[i];
+      if(c==='"') { if(quoted && text[i+1]==='"'){field+='"';i++;} else if(quoted || field==='') quoted=!quoted; else field+=c; }
+      else if(!quoted && c===','){row.push(field.trim());field='';}
+      else if(!quoted && (c==='\n'||c==='\r')){if(c==='\r'&&text[i+1]==='\n')i++;row.push(field.trim());rows.push(row);row=[];field='';}
+      else field+=c;
+    }
+    if(row.length||field) {row.push(field.trim());rows.push(row);}
+    return rows;
+  }
+function kimsCortes(valor,cat){
+ const s=String(valor||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().trim();
+ const a=['HOMBRE','MUJER','NIÑO','NIÑA'];
+ if(!s) return cat==='POLOS MUJER'?['MUJER']:['HOMBRE','MUJER'];
+ if(['TODOS','TODAS','AMBOS','AMBAS','ADULTO E INFANTIL'].includes(s))return a;
+ const out=new Set();for(const t of s.split(/[,;|/+\s]+/)){
+ if(['HOMBRE','HOMBRES'].includes(t))out.add('HOMBRE');if(['MUJER','MUJERES'].includes(t))out.add('MUJER');
+ if(['NINO','NINOS'].includes(t))out.add('NIÑO');if(['NINA','NINAS'].includes(t))out.add('NIÑA');
+ if(['ADULTO','ADULTOS','UNISEX'].includes(t)){out.add('HOMBRE');out.add('MUJER');}
+ if(['INFANTIL','INFANTILES'].includes(t)){out.add('NIÑO');out.add('NIÑA');}}
+ return a.filter(x=>out.has(x));
+}
+function kimsTallasCorte(c){return ['NIÑO','NIÑA'].includes(c)?['2','4','6','8','10','12','14','16']:['XS','S','M','L','XL','XXL'];}
+function kimsCatalogPrices(cols,cat){return Object.fromEntries(['XS','S','M','L','XL','XXL','2','4','6','8','10','12','14','16'].map((t,i)=>[t,Number(String(cols[i<6?i+3:i+5]||'').replace(',','.'))||0]));}
   fetch(SHEET_CSV_URL)
     .then(response => response.text())
     .then(data => {
-      const lines = data.split(/\r\n|\n/);
+      const lines = kimsParseCatalog(data);
       const categoriesSet = new Set();
       allProducts = [];
 
       for(let i = 1; i < lines.length; i++) {
-        if(!lines[i].trim()) continue;
-
-        const cols = lines[i].match(/(".*?"|[^",\r\n]+)(?=\s*,|\s*$)/g) || [];
-        const cleanCols = cols.map(c => c.replace(/^"|"$/g, '').trim());
-
+        const cleanCols = lines[i];
         if(cleanCols.length >= 9 && cleanCols[0] !== '') {
           const catClean = (cleanCols[2] || 'VARIOS').toUpperCase();
           if(catClean !== "CATEGORIA") {
@@ -1358,14 +1382,8 @@
             nombre: cleanCols[0],
             caracteristicas: cleanCols[1] || '',
             categoria: catClean,
-            prices: {
-              'XS': parseFloat(cleanCols[3]) || 0,
-              'S': parseFloat(cleanCols[4]) || 0,
-              'M': parseFloat(cleanCols[5]) || 0,
-              'L': parseFloat(cleanCols[6]) || 0,
-              'XL': parseFloat(cleanCols[7]) || 0,
-              'XXL': parseFloat(cleanCols[8]) || 0
-            },
+            prices: kimsCatalogPrices(cleanCols, catClean),
+            cortes: kimsCortes(cleanCols[10],catClean),
             variants: imageVariants
           });
         }
@@ -1520,9 +1538,10 @@
       const card = document.createElement('div');
       card.className = 'product-card';
 
-      const availableSizes = Object.keys(p.prices).filter(s => p.prices[s] > 0);
+      const orderedSizes = []; 
+      const availableSizes = orderedSizes.filter(s => p.prices[s] > 0);
       const defaultSize = availableSizes[0] || 'M';
-      const defaultPrice = isScrunchie(p) ? SCRUNCHIES_PACKS[1] : (p.prices[defaultSize] || 0);
+      const defaultPrice = isScrunchie(p) ? SCRUNCHIES_PACKS[1] : 0;
       const initialColor = p.variants[0].color;
 
       card.innerHTML = `
@@ -1567,10 +1586,10 @@
                 <option value="1">1 scrunchie — S/ 3.00</option>
                 <option value="2">2 scrunchies — S/ 5.00</option>
                 <option value="4">4 scrunchies — S/ 10.00</option>
-              </select><div id="scrunchies-colors-${p.id}"></div>` : `<label>Talla:</label>`}
+              </select><div id="scrunchies-colors-${p.id}"></div>` : `<label>Público:</label><select class="size-select" id="publico-${p.id}" onchange="kimsCambiarPublico(${p.id})"><option value="">Selecciona público</option>${['ADULTO','INFANTIL'].filter(g=>p.cortes.some(c=>kimsGrupoCorte(c)===g&&kimsTallasCorte(c).some(t=>p.prices[t]>0))).map(g=>`<option>${g}</option>`).join('')}</select><label>Para:</label><select class="size-select" id="corte-${p.id}" onchange="kimsCambiarCorte(${p.id})"><option value="">Selecciona público primero</option></select><label>Talla:</label>`}
             <select class="size-select" id="size-${p.id}" aria-label="Talla" onchange="updateCardPrice(${p.id})" ${isScrunchie(p) ? 'style="display:none"' : ''}>
-              ${Object.keys(p.prices).map(size => `
-                <option value="${size}" ${size === defaultSize ? 'selected' : ''} ${p.prices[size] <= 0 ? 'disabled' : ''}>Talla ${size}${p.prices[size] <= 0 ? ' (no disponible)' : ''}</option>
+              <option value="">Selecciona talla</option>${orderedSizes.map(size => `
+                <option value="${size}" ${size === defaultSize ? 'selected' : ''} ${p.prices[size] <= 0 ? 'disabled' : ''}>Talla ${size}${/^\d+$/.test(size) ? ' (infantil)' : ''}${p.prices[size] <= 0 ? ' (no disponible)' : ''}</option>
               `).join('')}
             </select>
 
@@ -1674,6 +1693,9 @@
     renderProducts();
   }
 
+  function kimsGrupoCorte(c){return ['NIÑO','NIÑA'].includes(c)?'INFANTIL':'ADULTO';}
+  function kimsCambiarPublico(id){const p=allProducts.find(x=>x.id===id),g=document.getElementById('publico-'+id).value,co=document.getElementById('corte-'+id);co.replaceChildren(new Option('Selecciona',''));if(g)p.cortes.filter(c=>kimsGrupoCorte(c)===g&&kimsTallasCorte(c).some(t=>p.prices[t]>0)).forEach(c=>co.add(new Option(c,c)));if(co.options.length===2)co.selectedIndex=1;kimsCambiarCorte(id);}
+  function kimsCambiarCorte(id){const p=allProducts.find(x=>x.id===id),c=document.getElementById('corte-'+id).value,t=document.getElementById('size-'+id);t.replaceChildren(new Option('Selecciona talla',''));if(p.cortes.includes(c))kimsTallasCorte(c).filter(x=>p.prices[x]>0).forEach(x=>t.add(new Option('Talla '+x,x)));updateCardPrice(id);}
   function updateCardPrice(prodId) {
     const product = allProducts.find(p => p.id === prodId);
     if(!product) return;
@@ -1700,6 +1722,8 @@
     const selectedColorInput = document.getElementById(`selected-color-${prodId}`);
 
     const pack = isScrunchie(product) ? selectedPack(prodId) : null;
+    const corte = pack ? "" : document.getElementById(`corte-${prodId}`).value;
+    if(!pack && !product.cortes.includes(corte)){showToast("Selecciona el corte de confección");return;}
     const size = pack ? `PACK DE ${pack} UNIDAD${pack > 1 ? 'ES' : ''}` : sizeSelect.value;
     const unitColors = pack ? Array.from(document.querySelectorAll(`#scrunchies-colors-${prodId} select`)).map(el => el.value) : [];
     if (pack && (unitColors.length !== pack || unitColors.some(c => !c || /^(HTTPS?|ÚNICO)$/i.test(c)))) { showToast('Selecciona los colores de tu paquete.'); return; }
@@ -1713,7 +1737,7 @@
     const imgUrl = variantObj ? variantObj.url : '';
     const originalUrl = variantObj ? variantObj.originalUrl : '';
 
-    const existingIndex = cart.findIndex(item => item.id == prodId && item.size === size && item.color === color);
+    const existingIndex = cart.findIndex(item => item.id == prodId && item.size === size && item.color === color && (item.corte||"")===corte);
 
     if(existingIndex > -1) {
       cart[existingIndex].qty += qty;
@@ -1722,6 +1746,9 @@
         id: prodId,
         nombre: product.nombre,
         size: size,
+        corte,
+        pack,
+        colores:unitColors,
         color: color,
         price: price,
         qty: qty,
@@ -1891,7 +1918,7 @@
             <img src="${item.imgUrl}" alt="" width="50" height="50" style="width: 50px; height: 50px; object-fit: cover; border-radius: 4px;" onerror="this.src='https://via.placeholder.com/50?text=Foto'">
             <div class="order-item-info">
               <h4>${item.nombre}</h4>
-              <p>${String(item.size).startsWith('PACK DE') ? 'Promoción: ' : 'Talla: '}<strong>${item.size}</strong> | ${String(item.size).startsWith('PACK DE') ? 'Colores por unidad: ' : 'Color: '}<strong>${item.color}</strong> · PU: S/ ${Number(item.price).toFixed(2)}</p>
+              <p>${String(item.size).startsWith('PACK DE') ? 'Promoción: ' : 'Talla: '}<strong>${escapeHtml(item.corte ? item.corte+" / "+item.size : item.size)}</strong> | ${String(item.size).startsWith('PACK DE') ? 'Colores por unidad: ' : 'Color: '}<strong>${item.color}</strong> · PU: S/ ${Number(item.price).toFixed(2)}</p>
               <div class="qty-controls" style="justify-content: flex-start;">
                 <button class="qty-btn" type="button" onclick="updateCartItemQty(${index}, -1)">-</button>
                 <input type="text" class="qty-input" aria-label="Cantidad en carrito" value="${item.qty}" readonly>
@@ -1954,6 +1981,7 @@
   }
 
   function openCheckoutModal() {
+    if(cart.some(x=>!String(x.size).startsWith('PACK DE')&&!x.corte)){showToast('Retira y vuelve a agregar los polos antiguos seleccionando su corte.');return;}
     kimsRefreshAnalytics();
     if (cart.length === 0) {
       showToast("⚠️ Tu carrito está vacío.");
@@ -2046,7 +2074,8 @@
           item_id: String(item.id || ""),
           cantidad: parseInt(item.qty) || 1,
           nombre: item.nombre || "Producto",
-          variante: `${item.size || ''} / ${item.color || ''}`.trim(),
+          corte:item.corte||"", talla:item.size, color:item.color, pack:item.pack, colores:item.colores,
+          variante: `${item.corte ? item.corte+" / " : ""}${item.size || ''} / ${item.color || ''}`.trim(),
           precioUnit: parseFloat(item.price) || 0
         };
       });
@@ -2084,6 +2113,7 @@
   }
   
   function generateOrderText() {
+    if(cart.some(x=>!String(x.size).startsWith('PACK DE')&&!x.corte)){showToast('Retira y vuelve a agregar los polos antiguos seleccionando su corte.');return;}
     const name = document.getElementById('client-name').value.trim();
     const phone = document.getElementById('client-phone').value.trim();
     const delivery = document.getElementById('client-delivery').value;
@@ -2181,12 +2211,13 @@
       const subtotal = Number(item.price) * Number(item.qty);
       total += subtotal;
       text += "\n" + (index + 1) + ". " + item.nombre + "\n";
+      if(item.corte) text += "   - Corte: " + item.corte + "\n";
       text += (String(item.size).startsWith('PACK DE') ? "   - Promoción: " : "   - Talla: ") + item.size + "\n";
       text += (String(item.size).startsWith('PACK DE') ? "   - Colores por unidad: " : "   - Color: ") + item.color + "\n";
       text += "   - Cantidad: " + item.qty + "\n";
       text += "   - Subtotal: S/ " + subtotal.toFixed(2) + "\n";
 
-      resumenProductos += `${item.qty}x ${item.nombre} (${item.size}/${item.color}); `;
+      resumenProductos += `${item.qty}x ${item.nombre} (${item.corte?item.corte+"/":""}${item.size}/${item.color}); `;
 
       const fotoUrl = item.driveUrl || item.imgUrl;
       if (fotoUrl && !String(item.size || '').startsWith('PACK DE')) {
@@ -2380,7 +2411,7 @@
             let prodNombre = item.nombre.substring(0, maxNombreLen).padEnd(maxNombreLen, ' ');
             
             data += boldOn + cantStr + prodNombre + subtotalStr + "\n";
-            data += "      " + ("Talla: " + item.size + " | Color: " + item.color) + "\n" + boldOff;
+            data += "      " + ("Talla: " + (item.corte?item.corte+" / ":"") + item.size + " | Color: " + item.color) + "\n" + boldOff;
           });
           
           data += "--------------------------------\n";
