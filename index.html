@@ -1314,7 +1314,7 @@
 function kimsCortes(valor,cat){
  const s=String(valor||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().trim();
  const a=['HOMBRE','MUJER','NIÑO','NIÑA'];
- if(!s) return cat==='POLOS MUJER'?['MUJER']:['HOMBRE','MUJER'];
+ if(!s) return [];
  if(['TODOS','TODAS','AMBOS','AMBAS','ADULTO E INFANTIL'].includes(s))return a;
  const out=new Set();for(const t of s.split(/[,;|/+\s]+/)){
  if(['HOMBRE','HOMBRES'].includes(t))out.add('HOMBRE');if(['MUJER','MUJERES'].includes(t))out.add('MUJER');
@@ -1334,7 +1334,7 @@ function kimsCatalogPrices(cols,cat){return Object.fromEntries(['XS','S','M','L'
 
       for(let i = 1; i < lines.length; i++) {
         const cleanCols = lines[i];
-        if(cleanCols.length >= 9 && cleanCols[0] !== '') {
+        if(cleanCols.length >= 20 && cleanCols[0] !== '' && String(cleanCols[19]).trim().toUpperCase()==='ACTIVO') {
           const catClean = (cleanCols[2] || 'VARIOS').toUpperCase();
           if(catClean !== "CATEGORIA") {
             categoriesSet.add(catClean);
@@ -1351,7 +1351,7 @@ function kimsCatalogPrices(cols,cat){return Object.fromEntries(['XS','S','M','L'
               // Formato esperado en la hoja: VERDE LIMA: https://drive.google.com/...
               // Se ignoran las entradas sin nombre de color para evitar "HTTPS".
               if (catClean === 'SCRUNCHIES' && /^\s*https?:\/\//i.test(entry)) return;
-              if (parts.length >= 2) {
+              if (parts.length >= 2 && !/^\s*https?:\/\//i.test(entry)) {
                 let colorName = parts[0].trim().toUpperCase();
                 if (catClean === 'SCRUNCHIES' && (!colorName || colorName === 'HTTP' || colorName === 'HTTPS')) return;
                 let rawUrl = parts.slice(1).join(':').trim();
@@ -1373,9 +1373,7 @@ function kimsCatalogPrices(cols,cat){return Object.fromEntries(['XS','S','M','L'
             });
           }
 
-          if (imageVariants.length === 0) {
-            imageVariants.push({ color: 'ÚNICO', url: 'https://via.placeholder.com/300x300?text=Sin+Foto', originalUrl: '' });
-          }
+          if (!imageVariants.length || (catClean!=='SCRUNCHIES' && !kimsCortes(cleanCols[10],catClean).some(c=>kimsTallasCorte(c).some(t=>kimsCatalogPrices(cleanCols,catClean)[t]>0)))) continue;
 
           allProducts.push({
             id: i,
@@ -2113,6 +2111,7 @@ function kimsCatalogPrices(cols,cat){return Object.fromEntries(['XS','S','M','L'
   }
   
   function generateOrderText() {
+    if(cart.some(x=>{const p=allProducts.find(p=>p.id===x.id&&p.nombre===x.nombre);return !p || (isScrunchie(p)?SCRUNCHIES_PACKS[x.pack]!==Number(x.price)||!Array.isArray(x.colores)||x.colores.length!==Number(x.pack)||x.colores.some(c=>!p.variants.some(v=>v.color===c)):!p.cortes.includes(x.corte)||!kimsTallasCorte(x.corte).includes(x.size)||p.prices[x.size]!==Number(x.price)||!p.variants.some(v=>v.color===x.color));})){showToast('Catálogo actualizado. Retira y vuelve a agregar los productos del carrito.');return;}
     if(cart.some(x=>!String(x.size).startsWith('PACK DE')&&!x.corte)){showToast('Retira y vuelve a agregar los polos antiguos seleccionando su corte.');return;}
     const name = document.getElementById('client-name').value.trim();
     const phone = document.getElementById('client-phone').value.trim();
