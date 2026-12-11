@@ -851,7 +851,17 @@
   .kims-footer[hidden]{display:none!important}
   @media(max-width:650px){.app-viewport.kims-loading #catalog-container{min-height:calc(100vh + 650px)}}
 </style>
-</head>
+<style>
+.kims-choice-native{position:absolute!important;width:1px!important;height:1px!important;opacity:0!important;pointer-events:none!important;overflow:hidden!important;}
+.kims-choice-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:5px 0 10px;}
+.kims-choice-grid[data-size="true"]{grid-template-columns:repeat(3,minmax(0,1fr));}
+.kims-choice-grid button{appearance:none;min-width:0;min-height:36px;padding:6px 3px;border:1px solid #555!important;border-radius:6px;background:#191919!important;color:#eee!important;font:600 11px/1.2 system-ui,sans-serif;cursor:pointer;box-shadow:none!important;white-space:normal;}
+.kims-choice-grid button[aria-pressed="true"]{background:#d4ff00!important;color:#111!important;border-color:#d4ff00!important;}
+.kims-choice-grid button:disabled{opacity:.35;text-decoration:line-through;cursor:not-allowed;}
+.kims-choice-grid button:focus-visible{outline:2px solid #fff;outline-offset:2px;}
+.kims-choice-hint{grid-column:1/-1;color:#aaa;font-size:11px;padding:5px 0;}
+@media(max-width:600px){.kims-choice-grid button{min-height:44px;font-size:13px}.kims-choice-grid[data-size="true"]{grid-template-columns:repeat(4,minmax(0,1fr));}}
+</style></head>
 
 <body>
 
@@ -1618,7 +1628,7 @@ function kimsCatalogPrices(cols,cat){return Object.fromEntries(['XS','S','M','L'
         if(kimsFocusedProduct!==p) kimsShowProduct(p,q);
       });
       grid.appendChild(card);
-      if (isScrunchie(p)) renderScrunchieColors(p.id);
+      if (isScrunchie(p)) renderScrunchieColors(p.id); else {const g=document.getElementById("publico-"+p.id);if(g.options.length===2){g.selectedIndex=1;kimsCambiarPublico(p.id);}else {document.getElementById("size-"+p.id).replaceChildren(new Option("Selecciona talla",""));updateCardPrice(p.id);}}
     });
 
     if (totalPages > 1) {
@@ -1691,6 +1701,18 @@ function kimsCatalogPrices(cols,cat){return Object.fromEntries(['XS','S','M','L'
     renderProducts();
   }
 
+
+function kimsPremiumChoices(select, sizes, hint){
+ if(!select)return;
+ let box=document.getElementById(select.id+'-premium');
+ if(!box){box=document.createElement('div');box.id=select.id+'-premium';box.className='kims-choice-grid';box.dataset.size=String(sizes);box.setAttribute('role','group');box.setAttribute('aria-label',select.getAttribute('aria-label')||select.id);select.after(box);select.classList.add('kims-choice-native');select.tabIndex=-1;select.setAttribute('aria-hidden','true');}
+ box.replaceChildren();
+ const opts=[...select.options].filter(o=>o.value);
+ if(!opts.length){const span=document.createElement('span');span.className='kims-choice-hint';span.textContent=hint;box.append(span);return;}
+ opts.forEach(o=>{const b=document.createElement('button');b.type='button';b.textContent=sizes?o.value:o.textContent;b.disabled=o.disabled;b.setAttribute('aria-pressed',String(select.value===o.value));b.addEventListener('click',()=>{select.value=o.value;select.dispatchEvent(new Event('change',{bubbles:true}));const next=[...box.querySelectorAll('button')].find(x=>x.getAttribute('aria-pressed')==='true');if(next)next.focus();});box.append(b);});
+}
+function kimsPremiumStore(id){const p=allProducts.find(x=>x.id===id);if(!p||isScrunchie(p))return;kimsPremiumChoices(document.getElementById('publico-'+id),false,'Selecciona público');kimsPremiumChoices(document.getElementById('corte-'+id),false,'Elige el público primero');kimsPremiumChoices(document.getElementById('size-'+id),true,'Elige para quién es la prenda');}
+function kimsMinPrice(p){const a=p.cortes.flatMap(c=>kimsTallasCorte(c)).map(t=>Number(p.prices[t])).filter(v=>v>0);return a.length?Math.min(...a):0;}
   function kimsGrupoCorte(c){return ['NIÑO','NIÑA'].includes(c)?'INFANTIL':'ADULTO';}
   function kimsCambiarPublico(id){const p=allProducts.find(x=>x.id===id),g=document.getElementById('publico-'+id).value,co=document.getElementById('corte-'+id);co.replaceChildren(new Option('Selecciona',''));if(g)p.cortes.filter(c=>kimsGrupoCorte(c)===g&&kimsTallasCorte(c).some(t=>p.prices[t]>0)).forEach(c=>co.add(new Option(c,c)));if(co.options.length===2)co.selectedIndex=1;kimsCambiarCorte(id);}
   function kimsCambiarCorte(id){const p=allProducts.find(x=>x.id===id),c=document.getElementById('corte-'+id).value,t=document.getElementById('size-'+id);t.replaceChildren(new Option('Selecciona talla',''));if(p.cortes.includes(c))kimsTallasCorte(c).filter(x=>p.prices[x]>0).forEach(x=>t.add(new Option('Talla '+x,x)));updateCardPrice(id);}
@@ -1699,7 +1721,8 @@ function kimsCatalogPrices(cols,cat){return Object.fromEntries(['XS','S','M','L'
     if(!product) return;
     const selectedSize = document.getElementById(`size-${prodId}`).value;
     const price = isScrunchie(product) ? SCRUNCHIES_PACKS[selectedPack(prodId)] : (product.prices[selectedSize] || 0);
-    document.getElementById(`price-${prodId}`).innerText = `S/ ${price.toFixed(2)}`;
+    document.getElementById(`price-${prodId}`).innerText = price>0?`S/ ${price.toFixed(2)}`:kimsMinPrice(product)>0?`Desde S/ ${kimsMinPrice(product).toFixed(2)}`:"No disponible";
+    kimsPremiumStore(prodId);
   }
 
   function changeQty(prodId, delta) {
