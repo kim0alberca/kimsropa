@@ -891,7 +891,7 @@
  #kims-collections .kims-collection-card img{height:82px}
 }
 
-/* KIMS: modo de pedido limpio. Solo cambia la presentación del carrito. */
+/* KIMS: resumen compacto. Estilos exclusivos de la vista de pedido. */
 .app-viewport.kims-order-mode #welcome-banner,
 .app-viewport.kims-order-mode .trust-strip,
 .app-viewport.kims-order-mode #shipping-banner,
@@ -901,66 +901,197 @@
   display:none!important;
 }
 .app-viewport.kims-order-mode{
-  padding-bottom:calc(90px + env(safe-area-inset-bottom, 0px));
+  padding-bottom:calc(76px + env(safe-area-inset-bottom, 0px));
 }
 .kims-order-mode #order-view-container{
   max-width:760px;
   margin:0 auto;
-  padding:14px 12px 12px;
+  padding:10px 12px 8px;
 }
 .kims-order-mode .order-view-header{
   gap:12px;
-  margin-bottom:12px;
+  padding-bottom:8px;
+  margin-bottom:10px;
 }
 .kims-order-mode .order-view-header h2{
   flex:1;
   min-width:0;
-  font-size:clamp(1rem, 4.2vw, 1.3rem);
-  line-height:1.25;
+  font-size:clamp(1.05rem, 4.5vw, 1.3rem);
+  line-height:1.2;
 }
 .kims-order-mode .order-view-header .back-catalog-btn{
   flex:0 0 auto;
   white-space:nowrap;
-  min-height:40px;
+  min-height:44px;
+  padding:8px 12px;
+}
+.kims-order-mode #upsell-container{
+  background:#182014!important;
+  border-color:#3a4b21!important;
+  padding:9px 10px!important;
+  margin-bottom:10px!important;
+  line-height:1.35;
 }
 .kims-order-mode .order-item-card{
   display:grid;
-  grid-template-columns:minmax(0,1fr) auto;
+  grid-template-columns:58px minmax(0,1fr);
   align-items:start;
+  padding:10px;
   gap:10px;
+  margin-bottom:8px;
 }
-.kims-order-mode .order-item-card > div:first-child{
-  min-width:0;
-  align-items:flex-start!important;
+.kims-order-mode .order-item-photo{
+  width:58px;
+  height:70px;
+  object-fit:cover;
+  border-radius:5px;
+  background:#232323;
 }
-.kims-order-mode .order-item-card img{flex:0 0 50px;}
 .kims-order-mode .order-item-info{min-width:0;overflow-wrap:anywhere;}
-.kims-order-mode .order-item-price-box .subtotal{
-  white-space:nowrap;
-  font-variant-numeric:tabular-nums;
+.kims-order-mode .order-item-heading{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:6px;
+  min-height:30px;
 }
-.kims-order-mode .order-item-price-box button{
-  white-space:nowrap;
+.kims-order-mode .order-item-heading h4{
+  margin:0;
+  flex:1;
+  min-width:0;
+  font-size:.9rem;
+  line-height:1.2;
+}
+.kims-order-mode .order-item-remove{
+  flex:none;
+  background:transparent;
+  border:none;
+  color:#ff7979;
+  font-size:.76rem;
+  font-weight:600;
   min-height:36px;
-  padding:4px 0;
+  padding:4px 0 4px 5px;
+  cursor:pointer;
 }
-.kims-order-mode .order-item-info .qty-controls{flex-wrap:wrap;}
-.kims-order-mode #coupon-input{min-width:0;}
-.kims-order-mode .order-view-total{gap:8px;flex-wrap:wrap;}
-.kims-order-mode .order-view-total strong{white-space:nowrap;}
+.kims-order-mode .order-item-info .order-item-variant{
+  margin:0 0 4px;
+  color:#bdbdbd;
+  font-size:.78rem;
+  line-height:1.35;
+}
+.kims-order-mode .order-item-unit-price{
+  color:#aaa;
+  white-space:nowrap;
+}
+.kims-order-mode .order-item-actions{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:4px 8px;
+}
+.kims-order-mode .order-item-actions .qty-controls{
+  justify-content:flex-start;
+  gap:3px;
+}
+.kims-order-mode .order-item-actions .qty-btn{
+  width:36px;
+  height:38px;
+  font-size:1rem;
+}
+.kims-order-mode .order-item-actions .qty-input{
+  width:33px;
+  height:36px;
+  font-size:.9rem;
+}
+.kims-order-mode .order-item-subtotal{
+  color:#ccff00;
+  font-size:1rem;
+  font-weight:800;
+  font-variant-numeric:tabular-nums;
+  white-space:nowrap;
+  margin-left:auto;
+}
+.kims-order-mode .order-coupon-box{
+  padding:10px;
+  margin:4px 0 8px;
+}
+.kims-order-mode .order-coupon-box label{
+  display:block;
+  font-size:.8rem;
+  font-weight:600;
+  color:#ddd;
+  margin-bottom:6px;
+}
+.kims-order-mode .order-coupon-controls{display:flex;gap:8px;}
+.kims-order-mode #coupon-input{
+  flex:1;
+  min-width:0;
+  min-height:42px;
+  background:#111;
+  color:#fff;
+  border:1px solid #444;
+  padding:8px;
+  border-radius:5px;
+  text-transform:uppercase;
+  font-size:16px;
+}
+.kims-order-mode .order-coupon-apply{
+  background:#373737;
+  color:#fff;
+  border:1px solid #444;
+  padding:8px 12px;
+  border-radius:5px;
+  cursor:pointer;
+  font-size:.8rem;
+  font-weight:bold;
+}
+.kims-order-mode #coupon-message:empty{display:none;}
+.kims-order-mode .order-discount-detail{
+  border-top:1px solid #333;
+  margin-top:10px;
+  padding-top:8px;
+  font-size:.82rem;
+  color:#ccc;
+}
+.kims-order-mode .order-discount-detail[hidden]{display:none!important;}
+.kims-order-mode .order-discount-line{
+  display:flex;
+  justify-content:space-between;
+  gap:8px;
+  padding:3px 0;
+}
+.kims-order-mode .order-discount-line strong{white-space:nowrap;}
+.kims-order-mode #order-view-discount-amount{color:#ccff00;}
+.kims-order-mode .order-continue{
+  align-self:center;
+  background:transparent;
+  border:none;
+  color:#ddd;
+  text-decoration:underline;
+  text-underline-offset:3px;
+  font-weight:600;
+  font-size:.84rem;
+  min-height:44px;
+  padding:8px 12px;
+  cursor:pointer;
+}
 .kims-order-mode .bottom-floating-cart{
-  padding:10px 14px calc(10px + env(safe-area-inset-bottom, 0px));
+  padding:8px 14px calc(8px + env(safe-area-inset-bottom, 0px));
   gap:10px;
 }
 .kims-order-mode .bottom-floating-cart .btn-finish-cart{
   min-height:44px;
-  padding:10px 20px;
+  padding:10px 16px;
+  font-size:.85rem;
 }
-@media(max-width:370px){
-  .kims-order-mode .order-item-card{grid-template-columns:minmax(0,1fr);gap:8px;}
-  .kims-order-mode .order-item-price-box{display:flex;align-items:center;justify-content:space-between;border-top:1px solid #292929;padding-top:5px;}
-  .kims-order-mode .order-item-price-box .subtotal{margin:0;}
-  .kims-order-mode .order-view-actions .action-btn-main{min-width:0;padding:10px 7px;overflow-wrap:anywhere;}
+.kims-order-mode .bottom-floating-cart .cart-total-price{white-space:nowrap;}
+@media(max-width:355px){
+  .kims-order-mode #order-view-container{padding-left:9px;padding-right:9px;}
+  .kims-order-mode .order-item-card{grid-template-columns:48px minmax(0,1fr);padding:9px;gap:8px;}
+  .kims-order-mode .order-item-photo{width:48px;height:62px;}
+  .kims-order-mode .order-item-actions .qty-btn{width:34px;}
+  .kims-order-mode .bottom-floating-cart{padding-left:10px;padding-right:10px;}
 }
 </style></head>
 
@@ -1045,7 +1176,7 @@
   <!-- VISTA DE PEDIDO -->
   <div id="order-view-container">
     <div class="order-view-header">
-      <h2>🛒 RESUMEN DE TU PEDIDO</h2>
+      <h2>Tu pedido</h2>
       <button type="button" class="back-catalog-btn" onclick="closeOrderSummary()">← Volver</button>
     </div>
 
@@ -1055,25 +1186,19 @@
 
     <div id="order-view-items" class="order-view-items"></div>
 
-    <div class="order-view-footer" style="margin-bottom: 10px; padding: 10px;">
-      <div style="display: flex; gap: 8px;">
-        <input type="text" id="coupon-input" aria-label="Código de cupón" placeholder="¿Tienes un código?" style="flex:1; background:#111; color:#fff; border:1px solid #333; padding:8px; border-radius:4px; text-transform:uppercase; font-size: 0.8rem;">
-        <button type="button" onclick="applyCoupon()" style="background:#444; color:#fff; border:none; padding:8px 12px; border-radius:4px; cursor:pointer; font-size: 0.75rem; font-weight:bold;">Aplicar</button>
+    <div class="order-view-footer order-coupon-box">
+      <label for="coupon-input">¿Tienes un cupón?</label>
+      <div class="order-coupon-controls">
+        <input type="text" id="coupon-input" aria-label="Código de cupón" placeholder="Código de descuento">
+        <button type="button" class="order-coupon-apply" onclick="applyCoupon()">Aplicar</button>
       </div>
-      <div id="coupon-message" style="font-size: 0.75rem; color: #ccff00; margin-top: 5px;"></div>
-    </div>
-
-    <div class="order-view-footer">
-      <div class="order-view-total">
-        <span>SUMATORIA TOTAL:</span>
-        <strong id="order-view-total-price">S/ 0.00</strong>
-      </div>
-
-      <div class="order-view-actions">
-        <button type="button" class="action-btn-main btn-keep-buying" onclick="closeOrderSummary()">Seguir Comprando</button>
-        <button type="button" class="action-btn-main btn-checkout" onclick="openCheckoutModal()">FINALIZAR PEDIDO</button>
+      <div id="coupon-message" role="status" style="font-size: 0.75rem; color: #ccff00; margin-top: 5px;"></div>
+      <div id="order-view-discount-detail" class="order-discount-detail" hidden>
+        <div class="order-discount-line"><span>Subtotal</span><strong id="order-view-subtotal">S/ 0.00</strong></div>
+        <div class="order-discount-line"><span>Descuento aplicado</span><strong id="order-view-discount-amount">− S/ 0.00</strong></div>
       </div>
     </div>
+    <button type="button" class="order-continue" onclick="closeOrderSummary()">← Seguir comprando</button>
   </div>
 
   <!-- BARRA FLOTANTE INFERIOR FIJA -->
@@ -2074,13 +2199,15 @@ function kimsMinPrice(p){
       }
     }
     
-    const orderViewTotal = document.getElementById('order-view-total-price');
-    if(orderViewTotal) {
-      if (couponDiscount > 0) {
-        orderViewTotal.innerHTML = `<s style="color:#aaa; font-size:0.9rem;">S/ ${totalPrice.toFixed(2)}</s> <strong>S/ ${finalTotal.toFixed(2)}</strong>`;
-      } else {
-        orderViewTotal.innerHTML = `<strong>S/ ${finalTotal.toFixed(2)}</strong>`;
-      }
+    // El total final se muestra una sola vez, en la barra inferior.
+    // Si hay descuento, se desglosan el subtotal y el ahorro.
+    const orderDiscountDetail = document.getElementById('order-view-discount-detail');
+    if(orderDiscountDetail) {
+      orderDiscountDetail.hidden = !(couponDiscount > 0 && totalPrice > 0);
+      const orderSubtotal = document.getElementById('order-view-subtotal');
+      const orderSavings = document.getElementById('order-view-discount-amount');
+      if(orderSubtotal) orderSubtotal.innerText = 'S/ ' + totalPrice.toFixed(2);
+      if(orderSavings) orderSavings.innerText = '− S/ ' + discountAmount.toFixed(2);
     }
   }
 
@@ -2121,22 +2248,30 @@ function kimsMinPrice(p){
 
         const card = document.createElement('div');
         card.className = 'order-item-card';
+        const isPack = String(item.size).startsWith('PACK DE');
+        const variant = item.corte ? item.corte + " / " + item.size : item.size;
+        const description = isPack
+          ? `<strong>${escapeHtml(variant)}</strong> · Colores por unidad: ${escapeHtml(item.color)}`
+          : `<strong>${escapeHtml(variant)}</strong> · ${escapeHtml(item.color)}`;
+        const unitPrice = Number(item.qty) > 1
+          ? `<span class="order-item-unit-price"> · S/ ${Number(item.price).toFixed(2)} c/u</span>`
+          : '';
         card.innerHTML = `
-          <div style="display:flex; align-items:center; gap:10px;">
-            <img src="${item.imgUrl}" alt="" width="50" height="50" style="width: 50px; height: 50px; object-fit: cover; border-radius: 4px;" onerror="this.src='https://via.placeholder.com/50?text=Foto'">
-            <div class="order-item-info">
-              <h4>${item.nombre}</h4>
-              <p>${String(item.size).startsWith('PACK DE') ? 'Promoción: ' : 'Talla: '}<strong>${escapeHtml(item.corte ? item.corte+" / "+item.size : item.size)}</strong> | ${String(item.size).startsWith('PACK DE') ? 'Colores por unidad: ' : 'Color: '}<strong>${item.color}</strong> · PU: S/ ${Number(item.price).toFixed(2)}</p>
-              <div class="qty-controls" style="justify-content: flex-start;">
-                <button class="qty-btn" type="button" onclick="updateCartItemQty(${index}, -1)">-</button>
-                <input type="text" class="qty-input" aria-label="Cantidad en carrito" value="${item.qty}" readonly>
-                <button class="qty-btn" type="button" onclick="updateCartItemQty(${index}, 1)">+</button>
-              </div>
+          <img class="order-item-photo" src="${escapeHtml(item.imgUrl || '')}" alt="" width="58" height="70" onerror="this.onerror=null;this.src='https://via.placeholder.com/50?text=Foto'">
+          <div class="order-item-info">
+            <div class="order-item-heading">
+              <h4>${escapeHtml(item.nombre)}</h4>
+              <button class="order-item-remove" type="button" onclick="removeCartItem(${index})" aria-label="Eliminar ${escapeHtml(item.nombre)}">Eliminar</button>
             </div>
-          </div>
-          <div class="order-item-price-box">
-            <div class="subtotal">S/ ${subtotal.toFixed(2)}</div>
-            <button type="button" onclick="removeCartItem(${index})" style="background:transparent; border:none; color:#ff4444; font-size:0.75rem; cursor:pointer; font-weight:bold;">🗑️ Eliminar</button>
+            <p class="order-item-variant">${description}${unitPrice}</p>
+            <div class="order-item-actions">
+              <div class="qty-controls">
+                <button class="qty-btn" type="button" onclick="updateCartItemQty(${index}, -1)" aria-label="Reducir cantidad de ${escapeHtml(item.nombre)}">−</button>
+                <input type="text" class="qty-input" aria-label="Cantidad en carrito" value="${Number(item.qty)}" readonly>
+                <button class="qty-btn" type="button" onclick="updateCartItemQty(${index}, 1)" aria-label="Aumentar cantidad de ${escapeHtml(item.nombre)}">+</button>
+              </div>
+              <strong class="order-item-subtotal">S/ ${subtotal.toFixed(2)}</strong>
+            </div>
           </div>
         `;
         itemsContainer.appendChild(card);
