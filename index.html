@@ -932,6 +932,28 @@
   margin-bottom:10px!important;
   line-height:1.35;
 }
+/* Progreso hacia la entrega gratuita: importe neto, después de descuentos. */
+.kims-order-mode #upsell-progress{
+  display:block;
+  width:100%;
+  height:7px;
+  margin:8px 0 1px;
+  border:0;
+  border-radius:8px;
+  overflow:hidden;
+  background:#39412c;
+  color:#ccff00;
+  accent-color:#ccff00;
+  appearance:none;
+  -webkit-appearance:none;
+}
+.kims-order-mode #upsell-progress[hidden]{display:none!important;}
+.kims-order-mode #upsell-progress::-webkit-progress-bar{background:#39412c;border-radius:8px;}
+.kims-order-mode #upsell-progress::-webkit-progress-value{background:#ccff00;border-radius:8px;transition:width .25s ease;}
+.kims-order-mode #upsell-progress::-moz-progress-bar{background:#ccff00;border-radius:8px;}
+@media(prefers-reduced-motion:reduce){
+  .kims-order-mode #upsell-progress::-webkit-progress-value{transition:none;}
+}
 .kims-order-mode .order-item-card{
   display:grid;
   grid-template-columns:58px minmax(0,1fr);
@@ -1085,7 +1107,19 @@
   padding:10px 16px;
   font-size:.85rem;
 }
+/* Texto completo de la acción, sin desbordar la barra del catálogo en móviles. */
+.bottom-floating-cart .bottom-cart-info{min-width:0;flex-shrink:0;}
+.bottom-floating-cart .bottom-cart-btns{min-width:0;}
+.bottom-floating-cart .btn-finish-cart{line-height:1.15;white-space:normal;}
 .kims-order-mode .bottom-floating-cart .cart-total-price{white-space:nowrap;}
+@media(max-width:480px){
+  .app-viewport:not(.kims-order-mode) .bottom-floating-cart{gap:6px;padding-left:9px;padding-right:9px;}
+  .app-viewport:not(.kims-order-mode) .bottom-cart-btns{flex:0 1 auto;gap:5px;}
+  .app-viewport:not(.kims-order-mode) .bottom-cart-btns button{min-width:0;min-height:40px;padding:6px 8px;line-height:1.15;font-size:.7rem;}
+  .app-viewport:not(.kims-order-mode) .btn-view-cart{white-space:normal;}
+  .kims-order-mode .bottom-floating-cart .btn-finish-cart{padding:10px 12px;}
+}
+
 @media(max-width:355px){
   .kims-order-mode #order-view-container{padding-left:9px;padding-right:9px;}
   .kims-order-mode .order-item-card{grid-template-columns:48px minmax(0,1fr);padding:9px;gap:8px;}
@@ -1182,6 +1216,7 @@
 
     <div id="upsell-container" style="background: #1a1a1a; border: 1px solid #333; padding: 10px; border-radius: 6px; margin-bottom: 12px; text-align: center; font-size: 0.8rem; display: none;">
       <span id="upsell-text" style="color: #ccff00; font-weight: bold;"></span>
+      <progress id="upsell-progress" max="10000" value="0" aria-label="Progreso hacia la entrega gratuita en puntos céntricos de Piura" hidden></progress>
     </div>
 
     <div id="order-view-items" class="order-view-items"></div>
@@ -1204,13 +1239,13 @@
   <!-- BARRA FLOTANTE INFERIOR FIJA -->
   <div class="bottom-floating-cart">
     <div class="bottom-cart-info">
-      <span class="cart-items-count">🛒 <span id="bottom-cart-count">0</span> ítems</span>
+      <span class="cart-items-count">🛒 <span id="bottom-cart-count">0</span> <span id="bottom-cart-count-label">productos</span></span>
       <span class="cart-total-price">S/ <span id="bottom-cart-total">0.00</span></span>
     </div>
     
     <div class="bottom-cart-btns">
       <button type="button" class="btn-view-cart" onclick="openOrderSummary()">VER PEDIDO</button>
-      <button type="button" class="btn-finish-cart" onclick="openCheckoutModal()">FINALIZAR</button>
+      <button type="button" class="btn-finish-cart" onclick="openCheckoutModal()">FINALIZAR PEDIDO</button>
     </div>
   </div>
 
@@ -2161,6 +2196,8 @@ function kimsMinPrice(p){
     const bottomCountElem = document.getElementById('bottom-cart-count');
     const bottomTotalElem = document.getElementById('bottom-cart-total');
     if(bottomCountElem) bottomCountElem.innerText = totalItems;
+    const bottomCountLabel = document.getElementById('bottom-cart-count-label');
+    if(bottomCountLabel) bottomCountLabel.innerText = totalItems === 1 ? 'producto' : 'productos';
     if(bottomTotalElem) bottomTotalElem.innerText = finalTotal.toFixed(2);
 
     const shippingBanner = document.getElementById('shipping-banner');
@@ -2186,10 +2223,16 @@ function kimsMinPrice(p){
 
     const upsellContainer = document.getElementById('upsell-container');
     const upsellText = document.getElementById('upsell-text');
+    const upsellProgress = document.getElementById('upsell-progress');
+    const netCents = Math.round(finalTotal * 100);
+    if (upsellProgress) {
+      upsellProgress.value = Math.min(10000, Math.max(0, netCents));
+      upsellProgress.hidden = !(totalPrice > 0 && netCents < 10000);
+    }
     if (upsellContainer && upsellText) {
       if (totalPrice > 0 && Math.round(finalTotal*100) < 10000) {
         const falta = (100 - Math.round(finalTotal*100)/100).toFixed(2);
-        upsellText.innerText = `💡 ¡Agrega S/ ${falta} más a tu pedido y obtén entrega gratis en puntos céntricos de Piura!`;
+        upsellText.innerText = `🚚 Te faltan S/ ${falta} después de descuentos para obtener entrega gratis en puntos céntricos de Piura.`;
         upsellContainer.style.display = 'block';
       } else if (totalPrice > 0 && Math.round(finalTotal*100) >= 10000) {
         upsellText.innerText = '🎉 ¡Entrega gratis en puntos céntricos de Piura!';
