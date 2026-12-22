@@ -890,6 +890,78 @@
  #kims-collections .kims-collection-card{flex-basis:112px}
  #kims-collections .kims-collection-card img{height:82px}
 }
+
+/* KIMS: modo de pedido limpio. Solo cambia la presentación del carrito. */
+.app-viewport.kims-order-mode #welcome-banner,
+.app-viewport.kims-order-mode .trust-strip,
+.app-viewport.kims-order-mode #shipping-banner,
+.app-viewport.kims-order-mode #top-panel,
+.app-viewport.kims-order-mode #kims-collections,
+.app-viewport.kims-order-mode .bottom-floating-cart .btn-view-cart{
+  display:none!important;
+}
+.app-viewport.kims-order-mode{
+  padding-bottom:calc(90px + env(safe-area-inset-bottom, 0px));
+}
+.kims-order-mode #order-view-container{
+  max-width:760px;
+  margin:0 auto;
+  padding:14px 12px 12px;
+}
+.kims-order-mode .order-view-header{
+  gap:12px;
+  margin-bottom:12px;
+}
+.kims-order-mode .order-view-header h2{
+  flex:1;
+  min-width:0;
+  font-size:clamp(1rem, 4.2vw, 1.3rem);
+  line-height:1.25;
+}
+.kims-order-mode .order-view-header .back-catalog-btn{
+  flex:0 0 auto;
+  white-space:nowrap;
+  min-height:40px;
+}
+.kims-order-mode .order-item-card{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  align-items:start;
+  gap:10px;
+}
+.kims-order-mode .order-item-card > div:first-child{
+  min-width:0;
+  align-items:flex-start!important;
+}
+.kims-order-mode .order-item-card img{flex:0 0 50px;}
+.kims-order-mode .order-item-info{min-width:0;overflow-wrap:anywhere;}
+.kims-order-mode .order-item-price-box .subtotal{
+  white-space:nowrap;
+  font-variant-numeric:tabular-nums;
+}
+.kims-order-mode .order-item-price-box button{
+  white-space:nowrap;
+  min-height:36px;
+  padding:4px 0;
+}
+.kims-order-mode .order-item-info .qty-controls{flex-wrap:wrap;}
+.kims-order-mode #coupon-input{min-width:0;}
+.kims-order-mode .order-view-total{gap:8px;flex-wrap:wrap;}
+.kims-order-mode .order-view-total strong{white-space:nowrap;}
+.kims-order-mode .bottom-floating-cart{
+  padding:10px 14px calc(10px + env(safe-area-inset-bottom, 0px));
+  gap:10px;
+}
+.kims-order-mode .bottom-floating-cart .btn-finish-cart{
+  min-height:44px;
+  padding:10px 20px;
+}
+@media(max-width:370px){
+  .kims-order-mode .order-item-card{grid-template-columns:minmax(0,1fr);gap:8px;}
+  .kims-order-mode .order-item-price-box{display:flex;align-items:center;justify-content:space-between;border-top:1px solid #292929;padding-top:5px;}
+  .kims-order-mode .order-item-price-box .subtotal{margin:0;}
+  .kims-order-mode .order-view-actions .action-btn-main{min-width:0;padding:10px 7px;overflow-wrap:anywhere;}
+}
 </style></head>
 
 <body>
@@ -1994,6 +2066,9 @@ function kimsMinPrice(p){
         const falta = (100 - Math.round(finalTotal*100)/100).toFixed(2);
         upsellText.innerText = `💡 ¡Agrega S/ ${falta} más a tu pedido y obtén entrega gratis en puntos céntricos de Piura!`;
         upsellContainer.style.display = 'block';
+      } else if (totalPrice > 0 && Math.round(finalTotal*100) >= 10000) {
+        upsellText.innerText = '🎉 ¡Entrega gratis en puntos céntricos de Piura!';
+        upsellContainer.style.display = 'block';
       } else {
         upsellContainer.style.display = 'none';
       }
@@ -2017,7 +2092,12 @@ function kimsMinPrice(p){
     openOrderSummary();
   }
 
+  // Conserva la posición del catálogo y evita saltos al editar cantidades.
+  let kimsCatalogScrollBeforeOrder = 0;
   function openOrderSummary() {
+    const viewport = document.querySelector('.app-viewport');
+    const alreadyOpen = viewport.classList.contains('kims-order-mode');
+    if(!alreadyOpen) kimsCatalogScrollBeforeOrder = window.scrollY || 0;
     kimsTrack('view_cart', {currency: 'PEN', items: kimsItems(), value: Number(cart.reduce((sum, item) => sum + Number(item.price) * Number(item.qty), 0).toFixed(2))});
     const catalogContainer = document.getElementById('catalog-container');
     const orderView = document.getElementById('order-view-container');
@@ -2070,7 +2150,8 @@ function kimsMinPrice(p){
     const collectionsSection = document.getElementById('kims-collections');
     if (collectionsSection) collectionsSection.hidden = true;
     orderView.classList.add('show');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    viewport.classList.add('kims-order-mode');
+    if(!alreadyOpen) window.scrollTo({ top: 0, behavior: 'auto' });
   }
 
   function updateCartItemQty(index, delta) {
@@ -2098,12 +2179,20 @@ function kimsMinPrice(p){
     const catalogContainer = document.getElementById('catalog-container');
     const orderView = document.getElementById('order-view-container');
 
+    const viewport = document.querySelector('.app-viewport');
+    const wasOpen = viewport.classList.contains('kims-order-mode');
     orderView.classList.remove('show');
+    viewport.classList.remove('kims-order-mode');
     catalogContainer.style.display = 'block';
     document.querySelector('.kims-footer').hidden = false;
-    // Al volver a comprar, recuperar las portadas si hay colecciones disponibles.
+    // Al volver a comprar, recuperar las portadas y el filtro sin volver a cargar el catálogo.
     if(kimsCatalogReady)renderCollectionShortcuts();
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    if(wasOpen) {
+      const restoreTop = kimsCatalogScrollBeforeOrder;
+      requestAnimationFrame(()=>{
+        if(!viewport.classList.contains('kims-order-mode')) window.scrollTo({ top: restoreTop, behavior: 'auto' });
+      });
+    }
   }
 
   function openCheckoutModal() {
