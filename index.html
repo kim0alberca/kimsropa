@@ -2634,7 +2634,9 @@ function kimsMinPrice(p){
       const deliveryFee = netDelivery >= 100 ? 0 : 5;
       text += "\nENTREGA CÉNTRICA: " + (deliveryFee === 0 ? "GRATIS" : "S/ 5.00") + "\n\n";
       text += "-----------------------------------\n*TOTAL A PAGAR: S/ " + (netDelivery + deliveryFee).toFixed(2) + "*\n-----------------------------------\n\n";
-      text += "Lugar y horario por coordinar.\n\n";
+      text += "*PUNTO DE ENCUENTRO SOLICITADO:* " + locationDetail + "\n";
+if (address) text += "REFERENCIA ADICIONAL: " + address + "\n";
+text += "Lugar exacto y horario por confirmar por WhatsApp.\n\n";
     } else {
       text += "\nENTREGA: " + kimsDeliveryInfo(delivery, netDelivery) + "\n\n";
       const totalLabel = delivery === 'A domicilio' ? 'SUBTOTAL DE PRODUCTOS (delivery por coordinar)' : 'TOTAL A PAGAR A KIM’S ROPA';
