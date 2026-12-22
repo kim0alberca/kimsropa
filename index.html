@@ -861,6 +861,35 @@
 .kims-choice-grid button:focus-visible{outline:2px solid #fff;outline-offset:2px;}
 .kims-choice-hint{grid-column:1/-1;color:#aaa;font-size:11px;padding:5px 0;}
 @media(max-width:600px){.kims-choice-grid button{min-height:44px;font-size:13px}.kims-choice-grid[data-size="true"]{grid-template-columns:repeat(4,minmax(0,1fr));}}
+
+/* KIMS: navegación por público y categorías dependientes. */
+#top-panel .kims-audience-heading{color:#bbb;font-size:.76rem;font-weight:700;margin:0 2px 1px}
+#audience-bar{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+#audience-bar .audience-btn{min-width:0;min-height:40px;border:1px solid #454545;border-radius:9px;background:#222;color:#eee;font-weight:800;font-size:clamp(.73rem,1.5vw,.85rem);cursor:pointer;padding:7px 3px}
+#audience-bar .audience-btn.active{background:#ccff00;color:#111;border-color:#ccff00}
+#audience-bar .audience-btn:disabled{opacity:.4;cursor:not-allowed}
+#audience-bar .audience-btn:focus-visible,#filter-bar .filter-btn:focus-visible{outline:2px solid white;outline-offset:2px}
+#filter-bar[hidden]{display:none!important}
+#filter-bar{flex-wrap:wrap;overflow:visible;max-height:100px;overflow-y:auto;padding:2px}
+#filter-bar .filter-btn{min-height:34px;white-space:normal;max-width:100%;text-align:left}
+#kims-results{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+#kims-results h2{font-size:1.12rem;margin:0;color:#fff}
+#kims-results-count{color:#bbb;font-size:.78rem}
+#kims-results[hidden]{display:none!important}
+#kims-collections .kims-collections-grid{display:flex;overflow-x:auto;gap:9px;scrollbar-width:thin;padding-bottom:5px}
+#kims-collections .kims-collection-card{flex:0 0 128px}
+#kims-collections .kims-collection-card img{height:100px;aspect-ratio:auto;object-fit:cover}
+.product-card[data-audience-preset="true"] .kims-audience-label,
+.product-card[data-audience-preset="true"] [id^="publico-"][id$="-premium"],
+.product-card[data-audience-preset="true"] [id^="corte-"][id$="-premium"]{display:none}
+@media(max-width:600px){
+ #audience-bar{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+ #audience-bar .audience-btn{min-height:42px}
+ #filter-bar .filter-btn{min-height:36px;padding:5px 9px}
+ #filter-bar{max-height:84px}
+ #kims-collections .kims-collection-card{flex-basis:112px}
+ #kims-collections .kims-collection-card img{height:82px}
+}
 </style></head>
 
 <body>
@@ -904,26 +933,33 @@
       type="text" 
       id="search-input" 
       class="search-input" 
-      placeholder="🔍 Buscar polos o scrunchies..." aria-label="Buscar productos por nombre" 
-      onkeyup="applyFilters()"
+      placeholder="🔍 Buscar productos..." aria-label="Buscar productos por nombre" 
+      oninput="applyFilters()"
     >
 
-    <div class="filter-container" id="filter-bar">
-      <button class="filter-btn active" type="button" onclick="setCategory('TODOS', this)">TODOS</button>
+    <div class="kims-audience-heading">¿Para quién estás comprando?</div>
+    <div id="audience-bar" role="group" aria-label="¿Para quién estás comprando?">
+      <button type="button" class="audience-btn" data-audience="HOMBRE" aria-pressed="false" onclick="kimsSetAudience('HOMBRE')">HOMBRE</button>
+      <button type="button" class="audience-btn" data-audience="MUJER" aria-pressed="false" onclick="kimsSetAudience('MUJER')">MUJER</button>
+      <button type="button" class="audience-btn" data-audience="NIÑO" aria-pressed="false" onclick="kimsSetAudience('NIÑO')">NIÑO</button>
+      <button type="button" class="audience-btn" data-audience="NIÑA" aria-pressed="false" onclick="kimsSetAudience('NIÑA')">NIÑA</button>
+      <button type="button" class="audience-btn" data-audience="ACCESORIOS" aria-pressed="false" onclick="kimsSetAudience('ACCESORIOS')">ACCESORIOS</button>
+      <button type="button" class="audience-btn" data-audience="TODOS" aria-pressed="false" onclick="kimsSetAudience('TODOS')">VER TODO</button>
     </div>
+    <div class="filter-container" id="filter-bar" role="group" aria-label="Categorías disponibles" hidden></div>
   </div>
 
 
   <!-- Accesos rápidos a categorías existentes en Google Sheets -->
   <section class="kims-collections" id="kims-collections" aria-label="Explora nuestras colecciones" hidden>
-    <h2>EXPLORA NUESTRAS COLECCIONES</h2>
-    <p>Elige tu estilo y descubre los productos disponibles</p>
+    <h2>COLECCIONES DISPONIBLES</h2>
     <div class="kims-collections-grid" id="kims-collections-grid"></div>
   </section>
 
   <div id="kims-loading-status" role="status">Cargando productos...</div>
   <!-- CATÁLOGO -->
   <div id="catalog-container">
+    <div id="kims-results" hidden><h2 id="kims-results-title"></h2><span id="kims-results-count" role="status" aria-live="polite"></span></div>
     <button id="kims-product-back" class="back-catalog-btn" type="button" hidden onclick="kimsExitProduct()">← Ver toda la colección</button>
     <div id="catalog-grid" class="catalog-grid">Cargando productos...</div>
     <div id="pagination-controls" class="pagination-container" style="display: none;">
@@ -1108,6 +1144,8 @@
   let allProducts = [];
   let filteredProducts = [];
   let currentCategory = 'TODOS';
+  let currentAudience = ''; // Sin selección: búsqueda general, sin categorías sueltas.
+  let kimsCatalogReady = false;
   let cart = [];
   let lastOrderCart = [];
   let lastOrderDiscount = 0;
@@ -1140,8 +1178,10 @@
   const kimsSlug = value => String(value).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
   function kimsProductKey(p) { return kimsSlug(p.categoria)+'--'+kimsSlug(p.nombre); }
   let kimsFocusedProduct = null;
-  function kimsLink(category, product, size, color, pack) {
+  function kimsLink(category, product, size, color, pack, audience = currentAudience, cut) {
     const u = new URL(kimsBase);
+    if(audience) u.searchParams.set('publico', kimsSlug(audience));
+    if(cut) u.searchParams.set('corte', kimsSlug(cut));
     if(category && category !== 'TODOS') u.searchParams.set('coleccion', kimsSlug(category));
     if(product) u.searchParams.set('producto', kimsProductKey(product));
     if(size) u.searchParams.set('talla', size);
@@ -1168,7 +1208,7 @@
   function kimsView(p) {
     if (kimsViewedProducts.has(String(p.id))) return;
     kimsViewedProducts.add(String(p.id));
-    const price = isScrunchie(p) ? SCRUNCHIES_PACKS[1] : (['XS','S','M','L','XL','XXL','2','4','6','8','10','12','14','16'].map(t=>p.prices[t]).find(v=>v>0)||0);
+    const price = isScrunchie(p) ? SCRUNCHIES_PACKS[selectedPack(p.id)] : (p.prices[document.getElementById('size-'+p.id)?.value] || kimsMinPrice(p) || 0);
     kimsTrack('view_item',{currency:'PEN',value:price,items:[{item_id:String(p.id),item_name:p.nombre,item_category:p.categoria,price:price,quantity:1}]});
   }
   function kimsOpenLink() {
@@ -1177,24 +1217,39 @@
     const requested = kimsSlug(q.get('coleccion') || '');
     const aliases = {anime:['anime'],autos:['auto','carro'],motos:['moto','biker'],mujer:['mujer','dama'],scrunchies:['scrunch'],streetwear:['streetwear']};
     const category = product ? product.categoria : (allProducts.find(p=>kimsSlug(p.categoria)===requested) || (requested && allProducts.find(p=>(aliases[requested]||[]).some(t=>kimsSlug(p.categoria).includes(t)))))?.categoria;
+    const requestedAudience = kimsAudienceFromParam(q.get('publico'));
+    currentAudience = requestedAudience || ((category || product) ? 'TODOS' : '');
     if(product) { kimsShowProduct(product,q); return; }
-    if(category) {
-      const btn = [...document.querySelectorAll('#filter-bar .filter-btn')].find(b=>b.textContent.trim()===category);
-      if(btn) setCategory(category,btn);
-    }
+    if(category && !allProducts.some(p=>p.categoria===category && kimsMatchesAudience(p))) currentAudience='TODOS';
+    if(category) setCategory(category);
+    else if(currentAudience) applyFilters();
     if(q.has('producto')) showToast('Producto no encontrado. Explora el catálogo.');
   }
   function kimsShowProduct(p,q = new URLSearchParams()) {
     kimsFocusedProduct = p;
+    const requestedAudience = kimsAudienceFromParam(q.get('publico'));
+    if(requestedAudience) currentAudience=requestedAudience;
+    if(!currentAudience || !kimsMatchesAudience(p)) currentAudience='TODOS';
     currentCategory = p.categoria;
     document.getElementById('search-input').value = '';
-    document.querySelectorAll('#filter-bar .filter-btn').forEach(b=>b.classList.toggle('active',b.textContent.trim()===p.categoria));
+    kimsRenderFilterBar();
     filteredProducts = [p]; currentPage = 1;
     document.getElementById('kims-collections').hidden = true;
     renderProducts();
     const size = document.getElementById('size-'+p.id);
     const wantedSize = String(q.get('talla')||'').toUpperCase();
-    if(size && p.prices[wantedSize]>0 && !isScrunchie(p)){const g=/^\d+$/.test(wantedSize)?'INFANTIL':'ADULTO',el=document.getElementById('publico-'+p.id);if([...el.options].some(o=>o.value===g)){el.value=g;kimsCambiarPublico(p.id);if([...size.options].some(o=>o.value===wantedSize))size.value=wantedSize;}}
+    if(size && !isScrunchie(p)){
+      const wantedCut=kimsAudienceFromParam(q.get('corte'));
+      const g=document.getElementById('publico-'+p.id);
+      const co=document.getElementById('corte-'+p.id);
+      const wantedGroup=wantedCut && kimsCardCuts(p).includes(wantedCut) ? kimsGrupoCorte(wantedCut) :
+        (p.prices[wantedSize]>0 ? (/^\d+$/.test(wantedSize)?'INFANTIL':'ADULTO') : '');
+      if(wantedGroup && [...g.options].some(o=>o.value===wantedGroup)){
+        g.value=wantedGroup;kimsCambiarPublico(p.id);
+        if(wantedCut && [...co.options].some(o=>o.value===wantedCut)){co.value=wantedCut;kimsCambiarCorte(p.id);}
+        if([...size.options].some(o=>o.value===wantedSize))size.value=wantedSize;
+      }
+    }
     const pack = document.getElementById('scrunchies-pack-'+p.id);
     if(pack && [1,2,4].includes(Number(q.get('pack')))) {pack.value=q.get('pack');renderScrunchieColors(p.id);}
     const idx = p.variants.findIndex(v=>kimsSlug(v.color)===kimsSlug(q.get('color')||''));
@@ -1206,18 +1261,17 @@
     updateCardPrice(p.id);
     kimsSyncProductLink(p);
     kimsView(p);
-    requestAnimationFrame(()=>document.getElementById('catalog-container').scrollIntoView({block:'start'}));
+    kimsScrollCatalog();
   }
   function kimsSyncProductLink(p) {
     if(kimsFocusedProduct!==p) return;
     const pack = isScrunchie(p) ? selectedPack(p.id) : null;
     const color = pack ? document.querySelector('#scrunchies-colors-'+p.id+' select')?.value : document.getElementById('selected-color-'+p.id)?.value;
     const size = pack ? null : document.getElementById('size-'+p.id)?.value;
-    history.replaceState(null,'',kimsLink(p.categoria,p,size,color,pack));
+    history.replaceState(null,'',kimsLink(p.categoria,p,size,color,pack,currentAudience,pack ? '' : document.getElementById('corte-'+p.id)?.value));
   }
   function kimsExitProduct() {
-    const btn=[...document.querySelectorAll('#filter-bar .filter-btn')].find(b=>b.textContent.trim()===currentCategory);
-    if(btn) setCategory(currentCategory,btn);
+    setCategory(currentCategory);
   }
   function showToast(message) {
     const toast = document.createElement('div');
@@ -1339,17 +1393,12 @@ function kimsCatalogPrices(cols,cat){return Object.fromEntries(['XS','S','M','L'
     .then(response => response.text())
     .then(data => {
       const lines = kimsParseCatalog(data);
-      const categoriesSet = new Set();
       allProducts = [];
 
       for(let i = 1; i < lines.length; i++) {
         const cleanCols = lines[i];
         if(cleanCols.length >= 20 && cleanCols[0] !== '' && String(cleanCols[19]).trim().toUpperCase()==='ACTIVO') {
           const catClean = (cleanCols[2] || 'VARIOS').toUpperCase();
-          if(catClean !== "CATEGORIA") {
-            categoriesSet.add(catClean);
-          }
-
           let rawImgStr = cleanCols[9] || '';
           let imageVariants = [];
 
@@ -1397,18 +1446,7 @@ function kimsCatalogPrices(cols,cat){return Object.fromEntries(['XS','S','M','L'
         }
       }
 
-      const filterBar = document.getElementById('filter-bar');
-
-      categoriesSet.forEach(cat => {
-        const btn = document.createElement('button');
-        btn.className = 'filter-btn';
-        btn.type = 'button';
-        btn.innerText = cat;
-        btn.onclick = function() { setCategory(cat, this); };
-        filterBar.appendChild(btn);
-      });
-
-      renderCollectionShortcuts();
+      kimsCatalogReady = true;
       applyFilters();
       kimsOpenLink();
     })
@@ -1461,7 +1499,7 @@ function kimsCatalogPrices(cols,cat){return Object.fromEntries(['XS','S','M','L'
   function renderCollectionShortcuts() {
     const section = document.getElementById('kims-collections');
     const grid = document.getElementById('kims-collections-grid');
-    const categories = [...new Set(allProducts.map(p => p.categoria))];
+    const categories = kimsAvailableCategories();
     const collections = [
       {name:'SCRUNCHIES', image:'coleccion-scrunchies.webp', terms:['SCRUNCH']},
       {name:'STREETWEAR', image:'coleccion-streetwear.webp', terms:['STREETWEAR']},
@@ -1490,19 +1528,13 @@ function kimsCatalogPrices(cols,cat){return Object.fromEntries(['XS','S','M','L'
       button.addEventListener('click', (event) => {
         if(event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
         event.preventDefault();
-        history.replaceState(null,'',kimsLink(category));
-        const filter = [...document.querySelectorAll('#filter-bar .filter-btn')]
-          .find(b => b.textContent.trim() === category);
-        if (filter) {
-          document.getElementById('search-input').value = '';
-          setCategory(category, filter);
-          document.getElementById('catalog-container').scrollIntoView({behavior:'smooth', block:'start'});
-        }
+        document.getElementById('search-input').value = '';
+        setCategory(category);
       });
       grid.appendChild(button);
     });
     const orderView = document.getElementById('order-view-container');
-    section.hidden = !grid.children.length || currentCategory !== 'TODOS' || !!document.getElementById('search-input').value.trim() || (orderView && orderView.classList.contains('show'));
+    section.hidden = !currentAudience || !grid.children.length || !!kimsFocusedProduct || currentCategory !== 'TODOS' || !!document.getElementById('search-input').value.trim() || (orderView && orderView.classList.contains('show'));
   }
 
   // Miniaturas solo para la presentación web; conservar URL original para pedidos.
@@ -1527,6 +1559,10 @@ function kimsCatalogPrices(cols,cat){return Object.fromEntries(['XS','S','M','L'
     grid.innerHTML = '';
     grid.classList.toggle('kims-single',!!kimsFocusedProduct);
     document.getElementById('kims-product-back').hidden = !kimsFocusedProduct;
+    const results=document.getElementById('kims-results');
+    results.hidden=!!kimsFocusedProduct;
+    document.getElementById('kims-results-title').textContent=(currentAudience && currentAudience!=='TODOS' ? currentAudience : 'Todos los productos')+(currentCategory!=='TODOS'?' / '+currentCategory:'');
+    document.getElementById('kims-results-count').textContent=filteredProducts.length+' '+(filteredProducts.length===1?'producto':'productos');
 
     if(filteredProducts.length === 0) {
       grid.innerHTML = '<div class="no-results">No se encontraron productos en esta categoría.</div>';
@@ -1545,6 +1581,8 @@ function kimsCatalogPrices(cols,cat){return Object.fromEntries(['XS','S','M','L'
     productsToDisplay.forEach(p => {
       const card = document.createElement('div');
       card.className = 'product-card';
+      const cardCuts=kimsCardCuts(p);
+      if(!isScrunchie(p)&&kimsIsCutAudience(currentAudience)&&cardCuts.includes(currentAudience))card.dataset.audiencePreset='true';
 
       const orderedSizes = []; 
       const availableSizes = orderedSizes.filter(s => p.prices[s] > 0);
@@ -1594,7 +1632,7 @@ function kimsCatalogPrices(cols,cat){return Object.fromEntries(['XS','S','M','L'
                 <option value="1">1 scrunchie — S/ 3.00</option>
                 <option value="2">2 scrunchies — S/ 5.00</option>
                 <option value="4">4 scrunchies — S/ 10.00</option>
-              </select><div id="scrunchies-colors-${p.id}"></div>` : `<label>Público:</label><select class="size-select" id="publico-${p.id}" onchange="kimsCambiarPublico(${p.id})"><option value="">Selecciona público</option>${['ADULTO','INFANTIL'].filter(g=>p.cortes.some(c=>kimsGrupoCorte(c)===g&&kimsTallasCorte(c).some(t=>p.prices[t]>0))).map(g=>`<option>${g}</option>`).join('')}</select><label>Para:</label><select class="size-select" id="corte-${p.id}" onchange="kimsCambiarCorte(${p.id})"><option value="">Selecciona público primero</option></select><label>Talla:</label>`}
+              </select><div id="scrunchies-colors-${p.id}"></div>` : `<label class="kims-audience-label">Público:</label><select class="size-select" id="publico-${p.id}" onchange="kimsCambiarPublico(${p.id})"><option value="">Selecciona público</option>${['ADULTO','INFANTIL'].filter(g=>cardCuts.some(c=>kimsGrupoCorte(c)===g&&kimsTallasCorte(c).some(t=>p.prices[t]>0))).map(g=>`<option>${g}</option>`).join('')}</select><label class="kims-audience-label">Para:</label><select class="size-select" id="corte-${p.id}" onchange="kimsCambiarCorte(${p.id})"><option value="">Selecciona público primero</option></select><label>Talla:</label>`}
             <select class="size-select" id="size-${p.id}" aria-label="Talla" onchange="updateCardPrice(${p.id})" ${isScrunchie(p) ? 'style="display:none"' : ''}>
               <option value="">Selecciona talla</option>${orderedSizes.map(size => `
                 <option value="${size}" ${size === defaultSize ? 'selected' : ''} ${p.prices[size] <= 0 ? 'disabled' : ''}>Talla ${size}${/^\d+$/.test(size) ? ' (infantil)' : ''}${p.prices[size] <= 0 ? ' (no disponible)' : ''}</option>
@@ -1623,6 +1661,7 @@ function kimsCatalogPrices(cols,cat){return Object.fromEntries(['XS','S','M','L'
         event.preventDefault();
         const q = new URLSearchParams();
         q.set('talla',document.getElementById('size-'+p.id).value);
+        if(!isScrunchie(p))q.set('corte',document.getElementById('corte-'+p.id).value);
         q.set('color',document.getElementById('selected-color-'+p.id).value);
         if(isScrunchie(p)) q.set('pack',selectedPack(p.id));
         if(kimsFocusedProduct!==p) kimsShowProduct(p,q);
@@ -1671,33 +1710,95 @@ function kimsCatalogPrices(cols,cat){return Object.fromEntries(['XS','S','M','L'
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
-  function setCategory(category, btnElement) {
-    kimsFocusedProduct = null;
-    currentCategory = category;
-    history.replaceState(null,'',kimsLink(category));
-    if (category !== 'TODOS') kimsTrack('kims_ver_coleccion', {coleccion: category});
-    const buttons = document.querySelectorAll('.filter-btn');
-    buttons.forEach(b => b.classList.remove('active'));
-    btnElement.classList.add('active');
-    if(category !== 'TODOS') requestAnimationFrame(()=>document.getElementById('catalog-container').scrollIntoView({block:'start'}));
-    currentPage = 1; 
-    applyFilters();
+  // Cada producto conserva su id de fila y sus precios originales.
+  const kimsAudienceOptions=['HOMBRE','MUJER','NIÑO','NIÑA','ACCESORIOS','TODOS'];
+  function kimsIsCutAudience(a){return ['HOMBRE','MUJER','NIÑO','NIÑA'].includes(a);}
+  function kimsAudienceFromParam(value){
+    return kimsAudienceOptions.find(a=>kimsSlug(a)===kimsSlug(value||''))||'';
   }
-
-  function applyFilters() {
-    if(kimsFocusedProduct) { kimsFocusedProduct=null; history.replaceState(null,'',kimsLink(currentCategory)); }
-    const searchInput = document.getElementById('search-input');
-    const searchTerm = searchInput ? searchInput.value.toLowerCase().trim() : '';
-
-    filteredProducts = allProducts.filter(p => {
-      const matchesCategory = (currentCategory === 'TODOS' || p.categoria === currentCategory);
-      const matchesSearch = p.nombre.toLowerCase().includes(searchTerm) || p.caracteristicas.toLowerCase().includes(searchTerm);
-      return matchesCategory && matchesSearch;
+  function kimsAvailableCuts(p){
+    return p.cortes.filter(c=>kimsTallasCorte(c).some(t=>p.prices[t]>0));
+  }
+  function kimsMatchesAudience(p,a=currentAudience){
+    if(!a||a==='TODOS')return true;
+    if(a==='ACCESORIOS')return isScrunchie(p)||/^ACCESORIOS(?:\s|$)/i.test(p.categoria);
+    if(isScrunchie(p))return p.cortes.includes(a); // Si la hoja no indica público, solo Accesorios o Ver todo.
+    return kimsAvailableCuts(p).includes(a);
+  }
+  function kimsCardCuts(p){
+    const cuts=kimsAvailableCuts(p);
+    return kimsIsCutAudience(currentAudience)&&cuts.includes(currentAudience)?[currentAudience]:cuts;
+  }
+  function kimsAvailableCategories(){
+    return [...new Set(allProducts.filter(p=>kimsMatchesAudience(p)).map(p=>p.categoria))];
+  }
+  function kimsRenderFilterBar(){
+    const audienceBar=document.getElementById('audience-bar');
+    audienceBar.querySelectorAll('button').forEach(b=>{
+      const a=b.dataset.audience,active=a===currentAudience;
+      b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active));
+      b.disabled=kimsCatalogReady && a!=='TODOS' && !allProducts.some(p=>kimsMatchesAudience(p,a));
     });
-
-    currentPage = 1;
-    const section = document.getElementById('kims-collections');
-    section.hidden = currentCategory !== 'TODOS' || !!searchTerm || !document.getElementById('kims-collections-grid').children.length || document.getElementById('order-view-container').classList.contains('show');
+    const bar=document.getElementById('filter-bar');
+    const prevScroll=bar.scrollTop;
+    const focused=bar.contains(document.activeElement)?document.activeElement.textContent:null;
+    bar.replaceChildren();
+    bar.hidden=!currentAudience;
+    if(!currentAudience)return;
+    ['TODOS',...kimsAvailableCategories().filter(c=>c!=='TODOS')].forEach(cat=>{
+      const b=document.createElement('button');
+      b.className='filter-btn';b.type='button';b.textContent=cat;
+      b.classList.toggle('active',cat===currentCategory);
+      b.setAttribute('aria-pressed',String(cat===currentCategory));
+      b.onclick=()=>setCategory(cat);
+      bar.appendChild(b);
+      if(focused===cat)b.focus({preventScroll:true});
+    });
+    bar.scrollTop=prevScroll;
+  }
+  function kimsScrollCatalog(){
+    requestAnimationFrame(()=>{
+      const top=document.getElementById('top-panel');
+      const target=document.getElementById('catalog-container');
+      target.style.scrollMarginTop=(top.offsetHeight+12)+'px';
+      target.scrollIntoView({block:'start',behavior:'smooth'});
+    });
+  }
+  function kimsSetAudience(a){
+    if(!kimsCatalogReady||!kimsAudienceOptions.includes(a))return;
+    if(document.getElementById('order-view-container').classList.contains('show'))closeOrderSummary();
+    kimsFocusedProduct=null;currentAudience=a;currentCategory='TODOS';
+    document.getElementById('search-input').value='';
+    history.replaceState(null,'',kimsLink(currentCategory));
+    applyFilters();
+    // Mantener los filtros visibles y mostrar los productos sin obligar a recorrer portadas grandes.
+    kimsScrollCatalog();
+  }
+  function setCategory(category, btnElement) {
+    if(!currentAudience)currentAudience='TODOS';
+    if(category!=='TODOS'&&!kimsAvailableCategories().includes(category))return;
+    if(document.getElementById('order-view-container').classList.contains('show'))closeOrderSummary();
+    kimsFocusedProduct=null;
+    currentCategory=category;
+    history.replaceState(null,'',kimsLink(category));
+    if(category!=='TODOS')kimsTrack('kims_ver_coleccion',{coleccion:category});
+    applyFilters();
+    if(category!=='TODOS')kimsScrollCatalog();
+  }
+  function applyFilters(){
+    if(!kimsCatalogReady)return;
+    if(kimsFocusedProduct){kimsFocusedProduct=null;history.replaceState(null,'',kimsLink(currentCategory));}
+    const input=document.getElementById('search-input');
+    const searchTerm=input.value.toLowerCase().trim();
+    if(currentCategory!=='TODOS'&&!kimsAvailableCategories().includes(currentCategory))currentCategory='TODOS';
+    filteredProducts=allProducts.filter(p=>{
+      const matchesCategory=currentCategory==='TODOS'||p.categoria===currentCategory;
+      const matchesSearch=p.nombre.toLowerCase().includes(searchTerm)||p.caracteristicas.toLowerCase().includes(searchTerm)||p.categoria.toLowerCase().includes(searchTerm);
+      return kimsMatchesAudience(p)&&matchesCategory&&matchesSearch;
+    });
+    currentPage=1;
+    kimsRenderFilterBar();
+    renderCollectionShortcuts();
     renderProducts();
   }
 
@@ -1712,9 +1813,15 @@ function kimsPremiumChoices(select, sizes, hint){
  opts.forEach(o=>{const b=document.createElement('button');b.type='button';b.textContent=sizes?o.value:o.textContent;b.disabled=o.disabled;b.setAttribute('aria-pressed',String(select.value===o.value));b.addEventListener('click',()=>{select.value=o.value;select.dispatchEvent(new Event('change',{bubbles:true}));const next=[...box.querySelectorAll('button')].find(x=>x.getAttribute('aria-pressed')==='true');if(next)next.focus();});box.append(b);});
 }
 function kimsPremiumStore(id){const p=allProducts.find(x=>x.id===id);if(!p||isScrunchie(p))return;kimsPremiumChoices(document.getElementById('publico-'+id),false,'Selecciona público');kimsPremiumChoices(document.getElementById('corte-'+id),false,'Elige el público primero');kimsPremiumChoices(document.getElementById('size-'+id),true,'Elige para quién es la prenda');}
-function kimsMinPrice(p){const a=p.cortes.flatMap(c=>kimsTallasCorte(c)).map(t=>Number(p.prices[t])).filter(v=>v>0);return a.length?Math.min(...a):0;}
+function kimsMinPrice(p){
+ const co=document.getElementById('corte-'+p.id)?.value;
+ const g=document.getElementById('publico-'+p.id)?.value;
+ const cuts=kimsCardCuts(p).filter(c=>co?c===co:(!g||kimsGrupoCorte(c)===g));
+ const a=cuts.flatMap(c=>kimsTallasCorte(c)).map(t=>Number(p.prices[t])).filter(v=>v>0);
+ return a.length?Math.min(...a):0;
+}
   function kimsGrupoCorte(c){return ['NIÑO','NIÑA'].includes(c)?'INFANTIL':'ADULTO';}
-  function kimsCambiarPublico(id){const p=allProducts.find(x=>x.id===id),g=document.getElementById('publico-'+id).value,co=document.getElementById('corte-'+id);co.replaceChildren(new Option('Selecciona',''));if(g)p.cortes.filter(c=>kimsGrupoCorte(c)===g&&kimsTallasCorte(c).some(t=>p.prices[t]>0)).forEach(c=>co.add(new Option(c,c)));if(co.options.length===2)co.selectedIndex=1;kimsCambiarCorte(id);}
+  function kimsCambiarPublico(id){const p=allProducts.find(x=>x.id===id),g=document.getElementById('publico-'+id).value,co=document.getElementById('corte-'+id);co.replaceChildren(new Option('Selecciona',''));if(g)kimsCardCuts(p).filter(c=>kimsGrupoCorte(c)===g&&kimsTallasCorte(c).some(t=>p.prices[t]>0)).forEach(c=>co.add(new Option(c,c)));if(co.options.length===2)co.selectedIndex=1;kimsCambiarCorte(id);}
   function kimsCambiarCorte(id){const p=allProducts.find(x=>x.id===id),c=document.getElementById('corte-'+id).value,t=document.getElementById('size-'+id);t.replaceChildren(new Option('Selecciona talla',''));if(p.cortes.includes(c))kimsTallasCorte(c).filter(x=>p.prices[x]>0).forEach(x=>t.add(new Option('Talla '+x,x)));updateCardPrice(id);}
   function updateCardPrice(prodId) {
     const product = allProducts.find(p => p.id === prodId);
@@ -1995,9 +2102,7 @@ function kimsMinPrice(p){const a=p.cortes.flatMap(c=>kimsTallasCorte(c)).map(t=>
     catalogContainer.style.display = 'block';
     document.querySelector('.kims-footer').hidden = false;
     // Al volver a comprar, recuperar las portadas si hay colecciones disponibles.
-    const collectionsSection = document.getElementById('kims-collections');
-    const collectionsGrid = document.getElementById('kims-collections-grid');
-    if (collectionsSection) collectionsSection.hidden = currentCategory !== 'TODOS' || !!document.getElementById('search-input').value.trim() || !(collectionsGrid && collectionsGrid.children.length);
+    if(kimsCatalogReady)renderCollectionShortcuts();
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
@@ -2520,7 +2625,7 @@ function kimsMinPrice(p){const a=p.cortes.flatMap(c=>kimsTallasCorte(c)).map(t=>
   window.addEventListener('keydown',e=>{if(!root.classList.contains('kims-active'))return;if(e.key==='Escape')window.kimsCloseIntro();if(e.key==='ArrowRight')show(idx+1);if(e.key==='ArrowLeft')show(idx-1)});
   document.addEventListener('visibilitychange',()=>{if(!root.classList.contains('kims-active'))return;if(document.hidden){if(started){elapsed=Math.min(DURATION,elapsed+performance.now()-started)}stop();started=0;}else{started=0;timer=requestAnimationFrame(draw)}});
   let seen=false;try{seen=sessionStorage.getItem('kims_intro_seen_v1')==='1'}catch(e){}
-  if(!seen && !new URLSearchParams(location.search).has('coleccion') && !new URLSearchParams(location.search).has('producto')){root.classList.add('kims-active');root.setAttribute('aria-hidden','false');document.body.style.overflow='hidden';show(0)}
+  if(!seen && !new URLSearchParams(location.search).has('coleccion') && !new URLSearchParams(location.search).has('producto') && !new URLSearchParams(location.search).has('publico')){root.classList.add('kims-active');root.setAttribute('aria-hidden','false');document.body.style.overflow='hidden';show(0)}
 })();
 </script>
 
