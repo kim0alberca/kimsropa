@@ -863,7 +863,29 @@
 @media(max-width:600px){.kims-choice-grid button{min-height:44px;font-size:13px}.kims-choice-grid[data-size="true"]{grid-template-columns:repeat(4,minmax(0,1fr));}}
 
 /* KIMS: navegación por público y categorías dependientes. */
-#kims-mobile-filters{display:none}
+#kims-mobile-filters,#kims-mobile-home,#kims-product-home{display:none}
+#kims-product-nav[hidden]{display:none!important}
+#kims-product-nav{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#kims-filter-dialog{box-sizing:border-box;position:fixed;inset:auto 0 0;margin:0 auto;width:min(100%,480px);max-width:100%;max-height:calc(100vh - 34px);max-height:calc(100dvh - 34px);padding:0;border:1px solid #393939;border-top:2px solid #ccff00;border-radius:22px 22px 0 0;background:#141414;color:#fff;overflow:auto;box-shadow:0 -8px 36px #0009;font-family:system-ui,sans-serif}
+#kims-filter-dialog::backdrop{background:#000a}
+#kims-filter-dialog:not([open]){display:none}
+html:has(#kims-filter-dialog[open]){overflow:hidden}
+.kims-filter-sheet{padding:16px 16px calc(18px + env(safe-area-inset-bottom))}
+.kims-filter-sheet-head{display:flex;align-items:center;gap:12px;justify-content:space-between;margin-bottom:14px}
+.kims-filter-sheet-head h2{font-size:1.15rem;line-height:1.25;margin:0;letter-spacing:-.3px}
+.kims-filter-sheet-head button{flex:none;width:44px;height:44px;border:1px solid #444;border-radius:50%;background:#222;color:#ddd;font:500 24px/1 system-ui;cursor:pointer}
+#kims-filter-options{display:grid;grid-template-columns:1fr;gap:8px}
+#kims-filter-options[data-kind="audience"]{grid-template-columns:repeat(2,minmax(0,1fr))}
+.kims-filter-option{display:flex;align-items:center;justify-content:space-between;text-align:left;gap:8px;min-width:0;min-height:57px;padding:11px 12px;border:1px solid #383838;border-radius:11px;background:#1e1e1e;color:#eee;cursor:pointer;font-family:inherit}
+.kims-filter-option[data-active="true"]{background:#262e12;border-color:#ccff00}
+.kims-filter-option:disabled{opacity:.38;cursor:not-allowed}
+.kims-filter-option .kims-filter-info{min-width:0;display:grid;gap:3px;overflow-wrap:anywhere}
+.kims-filter-option strong{font-size:.92rem;line-height:1.2}
+.kims-filter-option small{font-size:.69rem;line-height:1.3;color:#aaa}
+.kims-filter-option[data-active="true"] strong{color:#ccff00}
+.kims-filter-option .kims-filter-mark{display:grid;place-items:center;width:21px;height:21px;flex:0 0 21px;border:1px solid #585858;border-radius:50%;color:transparent;font-size:13px;font-weight:900}
+.kims-filter-option[data-active="true"] .kims-filter-mark{background:#ccff00;border-color:#ccff00;color:#111}
+.kims-filter-option:focus-visible,.kims-filter-sheet-head button:focus-visible{outline:2px solid #ccff00;outline-offset:2px}
 #top-panel .kims-audience-heading{color:#bbb;font-size:.76rem;font-weight:700;margin:0 2px 1px}
 #audience-bar{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
 #audience-bar .audience-btn{min-width:0;min-height:40px;border:1px solid #454545;border-radius:9px;background:#222;color:#eee;font-weight:800;font-size:clamp(.73rem,1.5vw,.85rem);cursor:pointer;padding:7px 3px}
@@ -885,16 +907,31 @@
 .product-card[data-audience-preset="true"] [id^="corte-"][id$="-premium"]{display:none}
 @media(max-width:600px){
  /* Solo dos filas de navegación en celulares: búsqueda y filtros. */
- #top-panel{padding:7px 10px 8px;gap:6px;box-shadow:0 3px 9px #0008}
- #top-panel #search-input{min-height:40px;font-size:16px;padding:7px 12px}
+ #top-panel{display:grid;grid-template-columns:44px minmax(0,1fr);padding:7px 10px 8px;gap:7px;box-shadow:0 3px 9px #0008}
+ #top-panel #search-input{grid-column:2;min-width:0;min-height:44px;font-size:16px;padding:7px 12px}
+ #kims-mobile-home{grid-column:1;grid-row:1;display:grid;place-items:center;width:44px;height:44px;padding:3px;border:1px solid #444;border-radius:10px;background:#202020;color:#ccc;cursor:pointer;line-height:1}
+ #kims-mobile-home img{width:23px;height:23px;object-fit:contain;background:white;border-radius:4px}
+ #kims-mobile-home span{font-size:9px;font-weight:700}
  #top-panel .kims-audience-heading,#top-panel #audience-bar,#top-panel #filter-bar{display:none!important}
- #kims-mobile-filters{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.22fr);gap:7px}
- #kims-mobile-filters label{display:flex;flex-direction:column;gap:3px;min-width:0;color:#bcbcbc;font-size:11px;font-weight:700}
- #kims-mobile-filters select{box-sizing:border-box;width:100%;min-width:0;min-height:44px;border:1px solid #555;border-radius:8px;background:#202020;color:#fff;padding:5px 5px 5px 9px;font:600 16px/1.2 system-ui,sans-serif;color-scheme:dark}
- #kims-mobile-filters select[data-active="true"]{border-color:#ccff00;color:#ccff00}
- #kims-mobile-filters select:disabled{opacity:.5;cursor:not-allowed}
- #kims-mobile-filters select:focus-visible{outline:2px solid #ccff00;outline-offset:2px}
- #kims-mobile-filters option{background:#202020;color:#fff}
+ #kims-mobile-filters{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.22fr);gap:7px}
+ #kims-mobile-filters .kims-filter-field{min-width:0}
+ #kims-mobile-filters .kims-filter-trigger{width:100%;display:flex;align-items:center;justify-content:space-between;gap:7px;min-width:0;min-height:48px;padding:6px 11px;border:1px solid #3b3b3b;border-radius:10px;background:#1c1c1c;color:#f5f5f5;text-align:left;cursor:pointer;font-family:inherit}
+ .kims-filter-trigger .kims-filter-copy{min-width:0;display:grid;gap:2px}
+ .kims-filter-trigger .kims-filter-caption{font-size:10px;color:#b4b4b4;font-weight:600;line-height:1.1}
+ .kims-filter-trigger .kims-filter-value{font-size:14px;font-weight:750;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .kims-filter-trigger .kims-filter-chevron{width:8px;height:8px;flex:0 0 8px;margin:0 2px 4px 0;border-right:2px solid #aaa;border-bottom:2px solid #aaa;transform:rotate(45deg)}
+ .kims-filter-trigger[data-active="true"]{border-color:#7d9629!important;background:#202719!important}
+ .kims-filter-trigger[data-active="true"] .kims-filter-value,.kims-filter-trigger[data-active="true"] .kims-filter-chevron{color:#ccff00;border-color:#ccff00}
+ .kims-filter-trigger:disabled{opacity:.5;cursor:not-allowed}
+ .kims-filter-trigger:focus-visible,#kims-mobile-home:focus-visible,#kims-product-home:focus-visible{outline:2px solid #ccff00;outline-offset:2px}
+ #kims-mobile-filters select{display:none;width:100%;min-width:0;min-height:44px;border:1px solid #555;border-radius:8px;background:#202020;color:#fff;padding:5px 8px;font:600 16px/1.2 system-ui,sans-serif;color-scheme:dark}
+ #kims-mobile-filters.kims-native-fallback select{display:block}
+ #kims-mobile-filters.kims-native-fallback .kims-filter-trigger{display:none}
+ #kims-mobile-filters select:disabled{opacity:.5}
+ #kims-product-nav{position:sticky;top:0;z-index:1001;background:#0d0d0df5;margin:-12px -10px 10px;padding:7px 10px;border-bottom:1px solid #292929}
+ #kims-product-back{margin:0;min-height:44px;flex:1;text-align:left;padding:8px 10px;font-size:.73rem}
+ #kims-product-home{display:flex;align-items:center;gap:6px;min-height:44px;padding:5px 10px;border:1px solid #3f3f3f;border-radius:8px;background:#202020;color:#eee;font:700 .78rem/1.2 system-ui;cursor:pointer}
+ #kims-product-home img{width:25px;height:25px;object-fit:contain;background:white;border-radius:4px}
  /* Ficha independiente: devuelve todo el espacio a la prenda. */
  .app-viewport.kims-product-mode #welcome-banner,
  .app-viewport.kims-product-mode .trust-strip,
@@ -903,6 +940,16 @@
  .app-viewport.kims-product-mode #kims-collections{display:none!important}
  #kims-collections .kims-collection-card{flex-basis:112px}
  #kims-collections .kims-collection-card img{height:82px}
+ /* Las fotos del catálogo deben mostrar la prenda completa. */
+ .catalog-grid:not(.kims-single) .product-gallery{height:clamp(175px,70vw,270px);background:#181818}
+ .catalog-grid:not(.kims-single) .product-gallery img{object-fit:contain}
+ .kims-footer{margin:18px auto 8px;padding:17px 14px;font-size:.8rem;line-height:1.5}
+ .kims-footer h2{font-size:1.12rem;margin-bottom:10px}
+ .kims-footer h3{color:#eee;font-size:.92rem;margin:0 0 5px}
+ .kims-footer-grid{gap:11px}
+ .kims-footer-grid section+section{border-top:1px solid #333;padding-top:10px}
+ .kims-footer p{margin:0 0 7px}
+ .kims-footer small{margin-top:14px}
 }
 
 /* KIMS: resumen compacto. Estilos exclusivos de la vista de pedido. */
@@ -1250,6 +1297,7 @@
 
   <!-- PANEL SUPERIOR FIJO -->
   <div class="header-fixed-panel" id="top-panel">
+    <button id="kims-mobile-home" type="button" onclick="kimsGoHome()" aria-label="Ir al inicio de KIM’S ROPA"><img src="logo.png" width="23" height="23" alt=""><span>Inicio</span></button>
     <input 
       type="text" 
       id="search-input" 
@@ -1259,12 +1307,18 @@
     >
 
     <div id="kims-mobile-filters">
-      <label for="kims-mobile-audience">¿Para quién?
+      <div class="kims-filter-field">
+        <button id="kims-audience-trigger" class="kims-filter-trigger" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="kims-filter-dialog" onclick="kimsOpenFilterSheet('audience')" disabled>
+          <span class="kims-filter-copy"><span class="kims-filter-caption">¿Para quién?</span><span class="kims-filter-value" id="kims-audience-value">Elige público</span></span><span class="kims-filter-chevron" aria-hidden="true"></span>
+        </button>
         <select id="kims-mobile-audience" aria-label="¿Para quién estás comprando?" onchange="kimsSetAudience(this.value)" disabled><option value="">Elige público</option></select>
-      </label>
-      <label for="kims-mobile-category">Colección
+      </div>
+      <div class="kims-filter-field">
+        <button id="kims-category-trigger" class="kims-filter-trigger" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="kims-filter-dialog" onclick="kimsOpenFilterSheet('category')" disabled>
+          <span class="kims-filter-copy"><span class="kims-filter-caption">Colección</span><span class="kims-filter-value" id="kims-category-value">Elige público</span></span><span class="kims-filter-chevron" aria-hidden="true"></span>
+        </button>
         <select id="kims-mobile-category" aria-label="Colección de productos" onchange="setCategory(this.value)" disabled><option value="">Elige público</option></select>
-      </label>
+      </div>
     </div>
     <div class="kims-audience-heading">¿Para quién estás comprando?</div>
     <div id="audience-bar" role="group" aria-label="¿Para quién estás comprando?">
@@ -1289,7 +1343,10 @@
   <!-- CATÁLOGO -->
   <div id="catalog-container">
     <div id="kims-results" hidden><h2 id="kims-results-title"></h2><span id="kims-results-count" role="status" aria-live="polite"></span></div>
-    <button id="kims-product-back" class="back-catalog-btn" type="button" hidden onclick="kimsExitProduct()">← Ver toda la colección</button>
+    <nav id="kims-product-nav" aria-label="Navegación del producto" hidden>
+      <button id="kims-product-back" class="back-catalog-btn" type="button" hidden onclick="kimsExitProduct()">← Ver toda la colección</button>
+      <button id="kims-product-home" type="button" onclick="kimsGoHome()" aria-label="Ir al inicio de KIM’S ROPA"><img src="logo.png" width="25" height="25" alt="">Inicio</button>
+    </nav>
     <div id="catalog-grid" class="catalog-grid">Cargando productos...</div>
     <div id="pagination-controls" class="pagination-container" style="display: none;">
       <button class="page-btn" id="prev-page-btn" onclick="changePage(-1)">← Anterior</button>
@@ -1353,6 +1410,17 @@
   <p>Detectamos artículos guardados de tu sesión anterior para que no pierdas nada de lo que ibas a comprar.</p>
   <button type="button" class="action-btn-main btn-checkout" onclick="dismissRestoreBanner()">CONSERVAR Y VER CARRITO</button>
 </div>
+
+<!-- Panel táctil propio: no utiliza el selector nativo del sistema. -->
+<dialog id="kims-filter-dialog" aria-labelledby="kims-filter-title" onclick="if(event.target===this)kimsCloseFilterSheet()" onclose="kimsResetFilterTriggers()" onkeydown="if(event.key==='Escape')event.stopPropagation()">
+  <div class="kims-filter-sheet">
+    <div class="kims-filter-sheet-head">
+      <h2 id="kims-filter-title">¿Para quién estás comprando?</h2>
+      <button type="button" aria-label="Cerrar filtros" onclick="kimsCloseFilterSheet()">×</button>
+    </div>
+    <div id="kims-filter-options" role="group" aria-labelledby="kims-filter-title"></div>
+  </div>
+</dialog>
 
 <!-- Compartir un producto: sin datos personales ni información del pedido. -->
 <dialog id="kims-share-dialog" aria-labelledby="kims-share-title" onkeydown="if(event.key==='Escape')event.stopPropagation()">
@@ -1519,6 +1587,7 @@
   const kimsSlug = value => String(value).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
   function kimsProductKey(p) { return kimsSlug(p.categoria)+'--'+kimsSlug(p.nombre); }
   let kimsFocusedProduct = null;
+  if('scrollRestoration' in history)history.scrollRestoration='manual';
   function kimsLink(category, product, size, color, pack, audience = currentAudience, cut) {
     const u = new URL(kimsBase);
     if(audience) u.searchParams.set('publico', kimsSlug(audience));
@@ -1562,7 +1631,7 @@
     currentAudience = requestedAudience || ((category || product) ? 'TODOS' : '');
     if(product) { kimsShowProduct(product,q); return; }
     if(category && !allProducts.some(p=>p.categoria===category && kimsMatchesAudience(p))) currentAudience='TODOS';
-    if(category) setCategory(category);
+    if(category) setCategory(category,null,false);
     else if(currentAudience) applyFilters();
     if(q.has('producto')) showToast('Producto no encontrado. Explora el catálogo.');
   }
@@ -1931,6 +2000,9 @@ function kimsCatalogPrices(cols,cat){return Object.fromEntries(['XS','S','M','L'
       const viewport = document.querySelector('.app-viewport');
       requestAnimationFrame(() => {
         viewport.classList.remove('kims-loading');
+        // Entradas normales y recargas de colecciones muestran el banner.
+        // Los enlaces de productos mantienen la ficha individual.
+        if(!kimsFocusedProduct)window.scrollTo({top:0,behavior:'auto'});
       });
     });
 
@@ -2035,6 +2107,7 @@ function kimsCatalogPrices(cols,cat){return Object.fromEntries(['XS','S','M','L'
     document.getElementById('kims-related').hidden=true;
     document.getElementById('kims-related-grid').innerHTML='';
     document.getElementById('kims-product-back').hidden = !kimsFocusedProduct;
+    document.getElementById('kims-product-nav').hidden = !kimsFocusedProduct;
     const results=document.getElementById('kims-results');
     results.hidden=!!kimsFocusedProduct;
     document.getElementById('kims-results-title').textContent=(currentAudience && currentAudience!=='TODOS' ? currentAudience : 'Todos los productos')+(currentCategory!=='TODOS'?' / '+currentCategory:'');
@@ -2243,6 +2316,63 @@ function kimsCatalogPrices(cols,cat){return Object.fromEntries(['XS','S','M','L'
     category.value=currentAudience?currentCategory:'';
     category.disabled=!kimsCatalogReady||!currentAudience;
     category.dataset.active=String(!!currentAudience&&currentCategory!=='TODOS');
+    for(const [kind,select] of [['audience',audience],['category',category]]){
+      const trigger=document.getElementById('kims-'+kind+'-trigger');
+      const display=document.getElementById('kims-'+kind+'-value');
+      trigger.disabled=select.disabled;
+      trigger.dataset.active=select.dataset.active;
+      const selected=Array.from(select.options).find(o=>o.value===select.value);
+      display.textContent=selected?.textContent||'Elige público';
+    }
+    const dialog=document.getElementById('kims-filter-dialog');
+    document.getElementById('kims-mobile-filters').classList.toggle('kims-native-fallback',typeof dialog.showModal!=='function');
+  }
+  function kimsResetFilterTriggers(){
+    if(document.getElementById('kims-filter-dialog').open)return;
+    for(const kind of ['audience','category'])document.getElementById('kims-'+kind+'-trigger').setAttribute('aria-expanded','false');
+  }
+  function kimsCloseFilterSheet(){
+    const dialog=document.getElementById('kims-filter-dialog');
+    if(dialog.open)dialog.close();
+    kimsResetFilterTriggers();
+  }
+  function kimsOpenFilterSheet(kind){
+    if(!['audience','category'].includes(kind)||!kimsCatalogReady)return;
+    const dialog=document.getElementById('kims-filter-dialog');
+    const source=document.getElementById('kims-mobile-'+kind);
+    if(source.disabled||dialog.open||typeof dialog.showModal!=='function')return;
+    const audienceMode=kind==='audience';
+    const options=document.getElementById('kims-filter-options');
+    document.getElementById('kims-filter-title').textContent=audienceMode?'¿Para quién estás comprando?':'Colecciones de '+(currentAudience==='TODOS'?'toda la tienda':currentAudience.toLowerCase());
+    options.dataset.kind=kind;
+    const available=audienceMode?allProducts:allProducts.filter(p=>kimsMatchesAudience(p));
+    options.replaceChildren();
+    for(const opt of Array.from(source.options).filter(o=>o.value)){
+      const selected=source.value===opt.value;
+      const count=audienceMode?allProducts.filter(p=>kimsMatchesAudience(p,opt.value)).length:available.filter(p=>opt.value==='TODOS'||p.categoria===opt.value).length;
+      const b=document.createElement('button');
+      b.type='button';b.className='kims-filter-option';b.disabled=!!opt.disabled;
+      b.dataset.active=String(selected);b.setAttribute('aria-pressed',String(selected));
+      b.innerHTML='<span class="kims-filter-info"><strong>'+escapeHtml(opt.textContent)+'</strong><small>'+count+' '+(count===1?'producto':'productos')+'</small></span><span class="kims-filter-mark" aria-hidden="true">✓</span>';
+      b.onclick=()=>{
+        kimsCloseFilterSheet();
+        if(audienceMode){if(opt.value!==currentAudience)kimsSetAudience(opt.value);}
+        else if(opt.value!==currentCategory)setCategory(opt.value);
+      };
+      options.appendChild(b);
+    }
+    dialog.showModal();
+    document.getElementById('kims-'+kind+'-trigger').setAttribute('aria-expanded','true');
+  }
+  function kimsGoHome(){
+    if(!kimsCatalogReady)return;
+    kimsCloseFilterSheet();
+    if(document.getElementById('order-view-container').classList.contains('show'))closeOrderSummary();
+    kimsFocusedProduct=null;currentAudience='';currentCategory='TODOS';
+    document.getElementById('search-input').value='';
+    history.replaceState(null,'',kimsBase);
+    applyFilters();
+    requestAnimationFrame(()=>window.scrollTo({top:0,behavior:'auto'}));
   }
   function kimsRenderFilterBar(){
     kimsSyncMobileFilters();
@@ -2287,7 +2417,7 @@ function kimsCatalogPrices(cols,cat){return Object.fromEntries(['XS','S','M','L'
     // Mantener los filtros visibles y mostrar los productos sin obligar a recorrer portadas grandes.
     kimsScrollCatalog();
   }
-  function setCategory(category, btnElement) {
+  function setCategory(category, btnElement, scrollToCatalog=true) {
     if(!currentAudience)currentAudience='TODOS';
     if(category!=='TODOS'&&!kimsAvailableCategories().includes(category))return;
     if(document.getElementById('order-view-container').classList.contains('show'))closeOrderSummary();
@@ -2296,7 +2426,7 @@ function kimsCatalogPrices(cols,cat){return Object.fromEntries(['XS','S','M','L'
     history.replaceState(null,'',kimsLink(category));
     if(category!=='TODOS')kimsTrack('kims_ver_coleccion',{coleccion:category});
     applyFilters();
-    if(category!=='TODOS')kimsScrollCatalog();
+    if(scrollToCatalog&&category!=='TODOS')kimsScrollCatalog();
   }
   function applyFilters(){
     if(!kimsCatalogReady)return;
