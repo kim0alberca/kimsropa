@@ -1351,6 +1351,51 @@ html:has(#kims-quick-dialog[open]){overflow:hidden}
 @media(max-width:600px){#kims-quick-dialog{position:fixed;inset:auto 0 0;margin:0 auto;border-radius:18px 18px 0 0}#kims-results h2{font-size:1.05rem}}
 @media(min-width:760px){#kims-cart-suggestions-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.kims-shop-body{padding:11px}.kims-shop-price{font-size:1.12rem}}
 @media(max-width:355px){.kims-shop-price{font-size:.86rem}.kims-shop-action{font-size:.66rem;padding:5px}.kims-cart-suggestion{grid-template-columns:52px minmax(0,1fr) auto;gap:6px}.kims-cart-suggestion img{width:52px;height:52px}.kims-suggestion-action{padding:4px}.kims-quick-card{grid-template-columns:90px minmax(0,1fr);gap:6px 9px}.kims-quick-card .product-gallery{height:90px}}
+</style>
+<style>
+/* Cierre de compra: selectores propios, resumen permanente y área de desplazamiento. */
+#checkout-modal{box-sizing:border-box;inset:0;width:100%;height:100vh;height:100dvh;padding:12px;overflow:hidden;overscroll-behavior:contain}
+#checkout-modal .kims-checkout-panel{width:min(100%,520px);max-width:520px;max-height:100%;min-height:0;padding:0;gap:0;border-radius:15px;overflow:hidden;box-shadow:0 12px 50px #0009;color:#fff}
+.kims-checkout-head{flex:none;display:flex;align-items:center;justify-content:space-between;padding:10px 15px;border-bottom:1px solid #353535;gap:10px}
+#checkout-modal .kims-checkout-head h3{font-size:1.12rem;text-align:left;margin:0;color:#fff;font-weight:800;outline:none}
+.kims-checkout-close{border:1px solid #444;border-radius:50%;height:44px;width:44px;flex:none;font:1.5rem/1 system-ui;background:#242424;color:#fff;cursor:pointer}
+.kims-checkout-fields{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:14px 15px;display:flex;flex-direction:column;gap:12px;scroll-padding:12px}
+.kims-checkout-fields h4{font-size:.92rem;line-height:1.3;color:#fff;margin:0 0 3px;font-weight:750}
+.kims-checkout-fields .form-group{flex:none;gap:5px;min-width:0}
+#checkout-modal .form-group label{text-transform:none;font-size:.76rem;color:#c6c6c6;font-weight:550;line-height:1.25}
+#checkout-modal .form-group input,#checkout-modal .form-group select{box-sizing:border-box;width:100%;min-height:44px;font-size:16px;padding:10px;border-color:#4b4b4b;border-radius:7px}
+#checkout-modal .form-group input:focus,#checkout-modal .form-group select:focus{border-color:#ccff00}
+.kims-checkout-options[hidden],#kims-checkout-error[hidden],#checkout-modal select[hidden],#checkout-modal label[hidden]{display:none!important}
+.kims-checkout-options{display:grid;gap:7px;min-width:0}
+.kims-delivery-options{grid-template-columns:repeat(2,minmax(0,1fr))}
+.kims-payment-options{grid-template-columns:repeat(3,minmax(0,1fr))}
+.kims-checkout-options button{appearance:none;position:relative;min-width:0;min-height:54px;padding:9px 8px;border-radius:8px;border:1px solid #494949;background:#202020;color:#fff;font-family:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:4px;text-align:left}
+.kims-delivery-options button{min-height:66px;padding-right:22px}
+.kims-checkout-options button strong{font-size:.76rem;line-height:1.2;overflow-wrap:anywhere}
+.kims-checkout-options button span{color:#bdbdbd;font-size:.65rem;line-height:1.2;overflow-wrap:anywhere}
+.kims-checkout-options button[aria-pressed="true"]{border-color:#ccff00;background:#272e1b;color:#d8ff47}
+.kims-delivery-options button[aria-pressed="true"]::after{content:"✓";font-size:.85rem;position:absolute;top:8px;right:8px;color:#ccff00}
+.kims-payment-options button{align-items:center;text-align:center;min-height:44px}
+.kims-payment-options button[aria-pressed="true"]{background:#ccff00;color:#111}
+.kims-checkout-options button:focus-visible,.kims-checkout-close:focus-visible{outline:2px solid #ccff00;outline-offset:2px}
+#checkout-modal #delivery-summary{flex:none;margin:0!important;padding:10px!important;font-size:.76rem!important;line-height:1.45!important;overflow-wrap:anywhere}
+.kims-checkout-footer{flex:none;border-top:1px solid #383838;background:#161616;padding:10px 15px calc(12px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:7px}
+.kims-checkout-footer .kims-checkout-total{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-size:.83rem;color:#ddd}
+.kims-checkout-total strong{color:#ccff00;font-size:1.18rem;white-space:nowrap}
+.kims-checkout-note{font-size:.69rem;color:#bdbdbd;line-height:1.3;margin:0}
+.kims-checkout-note:empty{display:none}
+.kims-checkout-footer .btn-checkout{min-height:48px;width:100%;font-size:.8rem;flex:none}
+#kims-checkout-error{color:#ffce93;background:#33241b;border:1px solid #715231;border-radius:6px;padding:7px 9px;font-size:.76rem;line-height:1.3}
+@media(max-width:600px){#checkout-modal{padding:8px 0 0;align-items:flex-end}#checkout-modal .kims-checkout-panel{width:100%;max-width:100%;border-radius:16px 16px 0 0;border-top:2px solid #ccff00}.kims-checkout-fields{padding:13px}.kims-checkout-head,.kims-checkout-footer{padding-left:13px;padding-right:13px}}
+@media(max-height:450px){.kims-checkout-head{padding-top:3px;padding-bottom:3px}.kims-checkout-footer{padding-top:5px;padding-bottom:5px;gap:3px}.kims-checkout-footer .btn-checkout{min-height:42px}.kims-checkout-close{height:38px;width:38px}}
+/* Los títulos se normalizan visualmente; el nombre usado en ventas no cambia. */
+.kims-shop-name,.kims-suggestion-info strong{text-transform:uppercase}
+.kims-quick-card h3,.kims-quick-card h3 a{white-space:normal!important;text-overflow:clip!important;overflow:visible!important;display:block!important;overflow-wrap:anywhere;max-width:100%;-webkit-line-clamp:unset}
+.kims-quick-price-note{display:block;color:#bcbcbc;font-size:.66rem;line-height:1.25;font-weight:400;margin-top:3px}
+.kims-quick-card .qty-controls .qty-btn{min-width:44px;min-height:44px}
+.toast-notification{max-width:calc(100vw - 24px);width:max-content;padding:9px 13px;font-size:.76rem;border-radius:9px}
+.toast-notification.show{top:12px}
+.kims-suggestion-benefit{display:block;color:#caff54;font-size:.64rem;line-height:1.25}
 </style></head>
 
 <body>
@@ -1540,33 +1585,45 @@ html:has(#kims-quick-dialog[open]){overflow:hidden}
 </dialog>
 
 <!-- VENTANA FLOTANTE PARA DATOS DEL CLIENTE -->
-<div id="checkout-modal">
-  <div class="modal-content">
-    <h3>📝 TUS DATOS DE ENVÍO</h3>
+<div id="checkout-modal" aria-hidden="true">
+  <div class="modal-content kims-checkout-panel" role="dialog" aria-modal="true" aria-labelledby="kims-checkout-title">
+    <header class="kims-checkout-head">
+      <h3 id="kims-checkout-title" tabindex="-1">Finaliza tu pedido</h3>
+      <button type="button" class="kims-checkout-close" aria-label="Cerrar pedido" onclick="closeCheckoutModal()">×</button>
+    </header>
+    <div class="kims-checkout-fields" id="kims-checkout-fields">
+    <h4>Datos de contacto</h4>
     
     <div class="form-group">
       <label for="client-name">Nombres y Apellidos:</label>
-      <input type="text" id="client-name" placeholder="Ej. Juan Pérez">
+      <input type="text" id="client-name" autocomplete="name" placeholder="Ej. Juan Pérez">
     </div>
 
     <div class="form-group">
       <label for="client-phone">Celular / WhatsApp (9 dígitos):</label>
-      <input type="tel" id="client-phone" placeholder="Ej. 999888777" maxlength="9">
+      <input type="tel" id="client-phone" autocomplete="tel-national" inputmode="numeric" placeholder="Ej. 999888777" maxlength="9">
     </div>
 
     <div class="form-group">
       <label for="client-dni">DNI (8 dígitos):</label>
-      <input type="text" id="client-dni" placeholder="Número de DNI" maxlength="8">
+      <input type="text" id="client-dni" inputmode="numeric" placeholder="Número de DNI" maxlength="8">
     </div>
 
     <div class="form-group">
-      <label for="client-delivery">Tipo de Entrega:</label>
+      <h4 id="kims-delivery-label">¿Cómo quieres recibir tu pedido?</h4>
+      <label for="client-delivery" class="kims-checkout-native-label">Tipo de entrega</label>
       <select id="client-delivery" onchange="checkDeliveryType()">
         <option value="Tienda">Recojo gratuito (previa coordinación)</option>
         <option value="Punto de encuentro">Punto de encuentro en Piura</option>
         <option value="A domicilio">A domicilio</option>
         <option value="Envío por Agencia Shalom">Envío por Agencia Shalom</option>
       </select>
+      <div id="kims-delivery-choices" class="kims-checkout-options kims-delivery-options" role="group" aria-labelledby="kims-delivery-label" hidden>
+        <button type="button" data-value="Tienda" onclick="kimsChooseCheckout('client-delivery',this.dataset.value)" aria-pressed="false"><strong>Recojo</strong><span>Gratis · coordinar</span></button>
+        <button type="button" data-value="Punto de encuentro" onclick="kimsChooseCheckout('client-delivery',this.dataset.value)" aria-pressed="false"><strong>Punto de encuentro</strong><span id="kims-point-fee">Piura · S/ 5.00</span></button>
+        <button type="button" data-value="A domicilio" onclick="kimsChooseCheckout('client-delivery',this.dataset.value)" aria-pressed="false"><strong>A domicilio</strong><span>Tarifa por coordinar</span></button>
+        <button type="button" data-value="Envío por Agencia Shalom" onclick="kimsChooseCheckout('client-delivery',this.dataset.value)" aria-pressed="false"><strong>Agencia Shalom</strong><span>Flete en destino</span></button>
+      </div>
     </div>
 
     <div class="form-group" id="meeting-group" style="display:none">
@@ -1584,7 +1641,7 @@ html:has(#kims-quick-dialog[open]){overflow:hidden}
     </div>
 
     <div class="form-group" id="address-group" style="display: none;">
-      <label id="address-label" for="client-address">Referencia adicional:</label>
+      <label id="address-label" for="client-address">Referencia adicional (opcional)</label>
       <input type="text" id="client-address" placeholder="Calle, número o referencia">
     </div>
 
@@ -1594,18 +1651,26 @@ html:has(#kims-quick-dialog[open]){overflow:hidden}
     </div>
     <div id="delivery-summary" aria-live="polite" style="padding:12px;margin:10px 0;border:1px solid #536522;border-radius:8px;background:#202619;color:#e8f5ce;font-size:.85rem;line-height:1.6"></div>
     <div class="form-group">
-      <label for="client-payment">Método de Pago Preferido:</label>
+      <h4 id="kims-payment-label">Método de pago preferido</h4>
+      <label for="client-payment" class="kims-checkout-native-label">Método de pago</label>
       <select id="client-payment">
         <option value="Yape">Yape</option>
         <option value="Plin">Plin</option>
         <option value="Efectivo">Efectivo</option>
       </select>
+      <div id="kims-payment-choices" class="kims-checkout-options kims-payment-options" role="group" aria-labelledby="kims-payment-label" hidden>
+        <button type="button" data-value="Yape" onclick="kimsChooseCheckout('client-payment',this.dataset.value)" aria-pressed="false"><strong>Yape</strong></button>
+        <button type="button" data-value="Plin" onclick="kimsChooseCheckout('client-payment',this.dataset.value)" aria-pressed="false"><strong>Plin</strong></button>
+        <button type="button" data-value="Efectivo" onclick="kimsChooseCheckout('client-payment',this.dataset.value)" aria-pressed="false"><strong>Efectivo</strong></button>
+      </div>
     </div>
-
-    <div class="modal-actions">
-      <button type="button" class="action-btn-main btn-keep-buying" onclick="closeCheckoutModal()">Cancelar</button>
-      <button type="button" class="action-btn-main btn-checkout" onclick="generateOrderText()">GENERAR PEDIDO</button>
     </div>
+    <footer class="kims-checkout-footer">
+      <div id="kims-checkout-error" role="alert" hidden></div>
+      <div class="kims-checkout-total"><span id="kims-checkout-total-label">Total de productos</span><strong id="kims-checkout-total-amount">S/ 0.00</strong></div>
+      <p id="kims-checkout-total-note" class="kims-checkout-note"></p>
+      <button type="button" class="action-btn-main btn-checkout" onclick="generateOrderText()">GENERAR PEDIDO POR WHATSAPP</button>
+    </footer>
   </div>
 </div>
 
@@ -1973,6 +2038,10 @@ html:has(#kims-quick-dialog[open]){overflow:hidden}
       const status=document.getElementById('kims-quick-message');
       status.textContent=message;status.hidden=false;return;
     }
+    if(document.getElementById('checkout-modal')?.style.display==='flex'){
+      const status=document.getElementById('kims-checkout-error');
+      status.textContent=message;status.hidden=false;return;
+    }
     const toast = document.createElement('div');
     toast.className = 'toast-notification';
     toast.innerText = message;
@@ -1998,6 +2067,46 @@ html:has(#kims-quick-dialog[open]){overflow:hidden}
     const net = Math.round(cart.reduce((sum,i)=>sum+Number(i.price)*Number(i.qty),0)*(1-couponDiscount)*100)/100;
     const info = kimsDeliveryInfo(deliveryType, net);
     document.getElementById('delivery-summary').textContent = 'Productos: S/ '+net.toFixed(2)+' · '+info;
+    kimsSyncCheckoutChoices(net);
+    const known=deliveryType==='Tienda'||deliveryType==='Punto de encuentro';
+    const fee=deliveryType==='Punto de encuentro'&&net<100?5:0;
+    document.getElementById('kims-checkout-total-label').textContent=known?'Total previsto':'Productos';
+    document.getElementById('kims-checkout-total-amount').textContent='S/ '+(net+fee).toFixed(2);
+    document.getElementById('kims-checkout-total-note').textContent=deliveryType==='A domicilio'?'Delivery pendiente de cotizar por WhatsApp.':deliveryType==='Envío por Agencia Shalom'?'Flete pagado a Shalom en destino; no incluido.':deliveryType==='Punto de encuentro'?(fee?'Incluye S/ 5.00 de entrega céntrica.':'Entrega céntrica gratuita.'):'Recojo gratuito previa coordinación.';
+  }
+  function kimsCheckoutChoiceList(selectId,groupId){
+    const select=document.getElementById(selectId),group=document.getElementById(groupId);
+    if(!select||!group)return;
+    const buttons=[...group.querySelectorAll('button[data-value]')];
+    if(!buttons.length||!buttons.some(b=>b.dataset.value===select.value))return;
+    buttons.forEach(btn=>btn.setAttribute('aria-pressed',String(btn.dataset.value===select.value)));
+    group.hidden=false;select.hidden=true;
+    const label=document.querySelector('label[for="'+selectId+'"].kims-checkout-native-label');
+    if(label)label.hidden=true;
+  }
+  function kimsSyncCheckoutChoices(net){
+    kimsCheckoutChoiceList('client-delivery','kims-delivery-choices');
+    kimsCheckoutChoiceList('client-payment','kims-payment-choices');
+    if(Number.isFinite(net))document.getElementById('kims-point-fee').textContent=net>=100?'Piura · Gratis':'Piura · S/ 5.00';
+  }
+  function kimsChooseCheckout(selectId,value){
+    if(!['client-delivery','client-payment'].includes(selectId))return;
+    const select=document.getElementById(selectId);
+    if(!select||![...select.options].some(o=>o.value===value))return;
+    select.value=value;
+    kimsClearCheckoutError();
+    checkDeliveryType();
+  }
+  function kimsClearCheckoutError(){
+    const status=document.getElementById('kims-checkout-error');
+    if(status){status.hidden=true;status.textContent='';}
+  }
+  function kimsResizeCheckout(){
+    const modal=document.getElementById('checkout-modal'),v=window.visualViewport;
+    if(!modal||modal.style.display!=='flex'||!v)return;
+    modal.style.height=v.height+'px';
+    modal.style.top=v.offsetTop+'px';
+
   }
   function kimsDeliveryInfo(method, net) {
     if(method === 'Punto de encuentro') return net >= 100 ? 'Entrega céntrica GRATIS. Lugar y horario por coordinar.' : 'Entrega céntrica: S/5.00 aparte. Total previsto: S/ '+(net+5).toFixed(2)+'. Lugar y horario por coordinar.';
@@ -2347,23 +2456,26 @@ function kimsCatalogPrices(cols,cat){return Object.fromEntries(['XS','S','M','L'
       return {p,a,size,color,price,score};
     }).sort((x,y)=>y.score-x.score||x.price-y.price||x.p.id-y.p.id);
     if(!options.length)return [];
-    const result=[options[0]];
-    const accessory=options.find(x=>x!==result[0]&&isScrunchie(x.p));
-    const anotherPolo=options.find(x=>x!==result[0]&&!isScrunchie(x.p));
-    const net=Math.round(cart.reduce((t,i)=>t+Number(i.price)*Number(i.qty),0)*(1-couponDiscount)*100)/100;
-    const gap=100-net;
-    const next=(!isScrunchie(result[0].p)&&gap>10&&anotherPolo)||(!isScrunchie(result[0].p)&&accessory)||options.find(x=>x!==result[0]);
+    const gross=cart.reduce((t,i)=>t+Number(i.price)*Number(i.qty),0);
+    const netCents=Math.round(gross*(1-couponDiscount)*100);
+    const gap=100-netCents/100;
+    for(const o of options)o.qualifies=netCents<10000&&Math.round((gross+o.price)*(1-couponDiscount)*100)>=10000;
+    const compatible=options.filter(o=>o.qualifies&&o.size&&cuts.includes(o.a)).sort((a,b)=>a.price-b.price||b.score-a.score);
+    const smallAccessory=options.find(o=>o.qualifies&&isScrunchie(o.p));
+    const chosen=gap>0?(smallAccessory||compatible[0]||options[0]):options[0];
+    const result=[chosen];
+    const next=(gap>0&&compatible.find(o=>o!==chosen))||(!isScrunchie(chosen.p)&&gap>10&&options.find(o=>o!==chosen&&!isScrunchie(o.p)))||(!isScrunchie(chosen.p)&&options.find(o=>o!==chosen&&isScrunchie(o.p)))||options.find(o=>o!==chosen);
     if(next)result.push(next);
     return result;
   }
-  function kimsCartSuggestionRow({p,a,size,color,price}){
+  function kimsCartSuggestionRow({p,a,size,color,price,qualifies}){
     const variant=p.variants.find(v=>v.color===color)||p.variants[0];
     const url=kimsLink(p.categoria,p,size,color,null,a,kimsIsCutAudience(a)&&!isScrunchie(p)?a:'');
     const name=escapeHtml(p.nombre);
     return `<a class="kims-cart-suggestion" href="${escapeHtml(url)}" onclick="return kimsOpenShopCard(event,${p.id},true)">
       <img src="${escapeHtml(kimsDisplayImage(variant.url))}" data-original="${escapeHtml(variant.url)}" alt="" width="66" height="66" loading="lazy" onerror="kimsImageFallback(this)">
       <div class="kims-suggestion-info"><strong>${name}</strong>${size?`<span class="kims-suggestion-variant">${escapeHtml(a+' / '+size+' · '+color)}</span>`:''}
-      <span class="kims-suggestion-price">${size?'':'Desde '}S/ ${price.toFixed(2)}</span></div><span class="kims-suggestion-action">Elegir <span aria-hidden="true">＋</span></span>
+      <span class="kims-suggestion-price">${size?'':'Desde '}S/ ${price.toFixed(2)}</span>${qualifies&&(size||isScrunchie(p))?'<span class="kims-suggestion-benefit">Con esta opción alcanzas S/ 100 en productos</span>':''}</div><span class="kims-suggestion-action">Elegir <span aria-hidden="true">＋</span></span>
     </a>`;
   }
   function kimsRenderCartSuggestions(){
@@ -2766,8 +2878,23 @@ function kimsMinPrice(p){
     if(!product) return;
     const selectedSize = document.getElementById(`size-${prodId}`).value;
     const price = isScrunchie(product) ? SCRUNCHIES_PACKS[selectedPack(prodId)] : (product.prices[selectedSize] || 0);
-    document.getElementById(`price-${prodId}`).innerText = price>0?`S/ ${price.toFixed(2)}`:kimsMinPrice(product)>0?`Desde S/ ${kimsMinPrice(product).toFixed(2)}`:"No disponible";
+    const priceEl=document.getElementById(`price-${prodId}`);
+    priceEl.innerText = price>0?`S/ ${price.toFixed(2)}`:kimsMinPrice(product)>0?`Desde S/ ${kimsMinPrice(product).toFixed(2)}`:"No disponible";
+    if(kimsQuickProduct===product&&!isScrunchie(product)){
+      const values=kimsCardCuts(product).flatMap(c=>kimsTallasCorte(c)).map(t=>Number(product.prices[t])).filter(v=>v>0);
+      if(new Set(values).size>1){const note=document.createElement('span');note.className='kims-quick-price-note';note.textContent='El precio varía según la talla';priceEl.appendChild(note);}
+    }
     kimsPremiumStore(prodId);
+    kimsQuickButtonPrice(product);
+  }
+  function kimsQuickButtonPrice(product){
+    if(kimsQuickProduct!==product)return;
+    const id=product.id,btn=document.getElementById('btn-add-'+id);
+    if(!btn)return;
+    const qty=Math.max(1,parseInt(document.getElementById('qty-'+id)?.value)||1);
+    const unit=isScrunchie(product)?Number(SCRUNCHIES_PACKS[selectedPack(id)]):Number(product.prices[document.getElementById('size-'+id)?.value]);
+    btn.innerText=unit>0?'AÑADIR AL CARRITO · S/ '+(unit*qty).toFixed(2):'AÑADIR AL CARRITO';
+
   }
 
   function changeQty(prodId, delta) {
@@ -2776,6 +2903,8 @@ function kimsMinPrice(p){
     currentQty += delta;
     if(currentQty < 1) currentQty = 1;
     qtyInput.value = currentQty;
+    const product=allProducts.find(p=>p.id===prodId);
+    if(product)kimsQuickButtonPrice(product);
   }
 
   function addToCart(prodId) {
@@ -3091,6 +3220,7 @@ function kimsMinPrice(p){
     }
   }
 
+  let kimsCheckoutReturnFocus=null;
   function openCheckoutModal() {
     if(cart.some(x=>!String(x.size).startsWith('PACK DE')&&!x.corte)){showToast('Retira y vuelve a agregar los polos antiguos seleccionando su corte.');return;}
     kimsRefreshAnalytics();
@@ -3104,19 +3234,26 @@ function kimsMinPrice(p){
     if (!modal) return;
 
     checkDeliveryType();
+    kimsClearCheckoutError();
+    kimsCheckoutReturnFocus=document.activeElement;
     modal.style.display = 'flex';
+    modal.setAttribute('aria-hidden','false');
     document.body.classList.add('modal-open');
-
-    const firstInput = document.getElementById('client-name');
-    if (firstInput) {
-      setTimeout(() => firstInput.focus(), 100);
-    }
+    document.getElementById('kims-checkout-fields').scrollTop=0;
+    kimsResizeCheckout();
+    document.getElementById('kims-checkout-title').focus({preventScroll:true});
   }
 
   function closeCheckoutModal() {
     const modal = document.getElementById('checkout-modal');
-    if (modal) modal.style.display = 'none';
+    if (modal) {
+      modal.style.display='none';modal.style.height='';modal.style.top='';
+      modal.setAttribute('aria-hidden','true');
+    }
     document.body.classList.remove('modal-open');
+    kimsClearCheckoutError();
+    const previous=kimsCheckoutReturnFocus;kimsCheckoutReturnFocus=null;
+    if(previous?.isConnected)previous.focus({preventScroll:true});
   }
 
   function closeSuccessModal() {
@@ -3135,11 +3272,21 @@ function kimsMinPrice(p){
   }
 
   document.addEventListener('keydown', function(event) {
-    if (event.key === 'Escape') {
-      closeCheckoutModal();
-      closeSuccessModal();
-    }
+    const modal=document.getElementById('checkout-modal');
+    if(modal.style.display==='flex'){
+      if(event.key==='Escape'){event.preventDefault();closeCheckoutModal();return;}
+      if(event.key==='Tab'){
+        const focusable=[...modal.querySelectorAll('button,input,select,a[href]')].filter(x=>!x.disabled&&!x.hidden&&x.getClientRects().length);
+        if(!focusable.length)return;
+        const first=focusable[0],last=focusable[focusable.length-1],active=document.activeElement;
+        if(event.shiftKey&&(active===first||!focusable.includes(active))){event.preventDefault();last.focus();}
+        else if(!event.shiftKey&&(active===last||!focusable.includes(active))){event.preventDefault();first.focus();}
+      }
+    }else if(event.key==='Escape'&&document.getElementById('success-modal').style.display==='flex'){closeSuccessModal();}
   });
+  document.getElementById('checkout-modal').addEventListener('input',kimsClearCheckoutError);
+  document.getElementById('client-payment').addEventListener('change',()=>kimsSyncCheckoutChoices());
+  if(window.visualViewport){window.visualViewport.addEventListener('resize',kimsResizeCheckout);window.visualViewport.addEventListener('scroll',kimsResizeCheckout);}
 
   document.getElementById('checkout-modal').addEventListener('click', function(event) {
     if (event.target === this) closeCheckoutModal();
