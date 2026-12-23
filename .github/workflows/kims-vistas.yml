@@ -1,7 +1,39 @@
+
+name: KIMSROPA - Vistas de productos
+
+on:
+  workflow_dispatch:
+    inputs:
+      publicar:
+        description: "Publicar sitio (desmarcado = solo probar)"
+        type: boolean
+        required: true
+        default: false
+  push:
+    branches: [main]
+  schedule:
+    - cron: '15 11 * * *'
+
+concurrency:
+  group: kims-pages
+  cancel-in-progress: false
+
+jobs:
+  construir:
+    if: ${{ github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || vars.KIMS_PUBLICAR_AUTO == '1') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
           persist-credentials: false
+
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+
       - name: Preparar copia íntegra del sitio
         run: |
           mkdir _site
@@ -10,16 +42,19 @@
           rm -f _site/generar_vistas.py
           test -f _site/index.html
           test -f _site/sw.js
+
       - name: Generar vistas del catálogo público
         run: |
           python -m pip install 'Pillow>=11.3,<13'
           python generar_vistas.py --site _site
+
       - name: Preparar publicación
         uses: actions/upload-pages-artifact@v4
         with:
           path: _site
+
   publicar:
-    if: github.event_name == 'workflow_dispatch' && inputs.publicar || github.event_name != 'workflow_dispatch' && vars.KIMS_PUBLICAR_AUTO == '1'
+    if: ${{ (github.event_name == 'workflow_dispatch' && inputs.publicar) || (github.event_name != 'workflow_dispatch' && vars.KIMS_PUBLICAR_AUTO == '1') }}
     needs: construir
     runs-on: ubuntu-latest
     permissions:
@@ -32,3 +67,5 @@
       - name: Publicar en GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+
+# FIN DEL ARCHIVO
