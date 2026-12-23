@@ -1553,7 +1553,10 @@ html:has(#kims-order-recovery-dialog[open]){overflow:hidden}
 #kims-order-recovery-dialog button,#kims-recovery-whatsapp{box-sizing:border-box;min-height:44px;display:flex;align-items:center;justify-content:center;padding:10px;border:1px solid #484848;border-radius:9px;background:#222;color:#eee;font:700 .82rem/1.25 system-ui,sans-serif;text-align:center;text-decoration:none;cursor:pointer}
 #kims-order-recovery-dialog .kims-recovery-close{flex:0 0 44px;padding:0;font-size:1.25rem;color:#eee;background:transparent;border-color:transparent;border-radius:50%}
 #kims-order-recovery-dialog #kims-recovery-whatsapp{background:#ccff00;color:#141414;border-color:#ccff00;min-height:48px;margin:0 0 8px}
-.kims-recovery-secondary{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#kims-recovery-previous-note[hidden]{display:none!important}
+#kims-order-recovery-dialog #kims-recovery-previous-note{color:#c3d3ac;font-size:.77rem;margin:2px 0 8px}
+#kims-order-recovery-dialog #kims-recovery-ack{width:100%;min-height:46px;margin:0 0 2px;background:#22291b;color:#d7ecb0;border-color:#53643b}
+#kims-order-recovery-dialog #kims-recovery-copy{width:100%;background:transparent;border-color:transparent;color:#bfc5b7;min-height:44px;padding:6px 8px;font-size:.76rem;text-decoration:underline;text-underline-offset:3px}
 #kims-order-recovery-dialog #kims-recovery-copy-field{width:100%;height:85px;margin:8px 0;padding:8px;box-sizing:border-box;border-radius:7px;border:1px solid #666;background:#222;color:#eee;font:inherit}
 #kims-recovery-feedback{font-size:.74rem;color:#d7e6a9;margin:6px 0 0;line-height:1.3}
 #kims-recovery-feedback:empty{margin:0}
@@ -1596,8 +1599,8 @@ html:has(#kims-order-recovery-dialog[open]){overflow:hidden}
   </div>
 
   <div id="kims-recovery-strip" hidden>
-    <span>¿Aún no envías tu pedido?</span>
-    <button type="button" onclick="kimsOpenRecoveryDialog()">Retomar pedido</button>
+    <span>Último pedido</span>
+    <button type="button" onclick="kimsOpenRecoveryDialog('previous')">Retomar pedido</button>
     <button type="button" class="kims-recovery-dismiss" aria-label="Quitar recordatorio del último pedido" title="Quitar recordatorio" onclick="kimsDismissRecovery()">×</button>
   </div>
 
@@ -1847,13 +1850,12 @@ html:has(#kims-order-recovery-dialog[open]){overflow:hidden}
     <h2 id="kims-recovery-title">¡Tu pedido está listo!</h2>
     <button type="button" class="kims-recovery-close" aria-label="Cerrar y seguir comprando" onclick="kimsCloseRecoveryDialog()">×</button>
   </div>
+  <p id="kims-recovery-previous-note" hidden>Este es tu pedido anterior. Los productos de tu carrito actual no cambiarán.</p>
   <p>Pulsa <strong>Enviar</strong> en WhatsApp. Confirmaremos la disponibilidad, entrega y forma de pago.</p>
   <p class="kims-recovery-payment-note">No necesitas pagar todavía.</p>
   <a id="kims-recovery-whatsapp" href="#" target="_blank" rel="noopener noreferrer">Continuar en WhatsApp</a>
-  <div class="kims-recovery-secondary">
-    <button type="button" onclick="kimsCopyRecovery()">Copiar pedido</button>
-    <button type="button" onclick="kimsCloseRecoveryDialog()">Seguir comprando</button>
-  </div>
+  <button type="button" id="kims-recovery-ack" onclick="kimsAcknowledgeRecovery()">Ya envié mi pedido por WhatsApp</button>
+  <button type="button" id="kims-recovery-copy" onclick="kimsCopyRecovery()">Copiar pedido</button>
   <textarea id="kims-recovery-copy-field" aria-label="Mensaje del pedido" readonly hidden></textarea>
   <div id="kims-recovery-feedback" role="status" aria-live="polite"></div>
 </dialog>
@@ -3785,8 +3787,11 @@ function kimsMinPrice(p){
 
   // Mensaje del último pedido, temporal y separado del carrito. Retomar nunca registra una segunda venta.
   const KIMS_RECOVERY_KEY='kims_pending_whatsapp_v1';
+  const KIMS_RECOVERY_ACK_KEY='kims_whatsapp_ack_v1';
   const KIMS_RECOVERY_TTL=24*60*60*1000;
   let kimsRecovery=null;
+  let kimsRecoveryAck=null;
+  let kimsRecoveryDismissedId='';
   function kimsValidRecovery(record){
     return !!record && typeof record.id==='string' && /^PED-\d+-[a-z0-9]+$/.test(record.id)
       && typeof record.text==='string' && record.text.includes('ID DE PEDIDO: '+record.id+'\n')
@@ -3796,11 +3801,25 @@ function kimsMinPrice(p){
   function kimsRecoveryUrl(record){
     return 'https://api.whatsapp.com/send?phone='+MY_WHATSAPP_NUMBER+'&text='+encodeURIComponent(record.text);
   }
+  function kimsGetRecoveryAck(){
+    // Declaración local del cliente, no confirmación de recepción ni pago.
+    try{
+      const saved=JSON.parse(sessionStorage.getItem(KIMS_RECOVERY_ACK_KEY)||'null');
+      if(saved&&(!kimsRecoveryAck||saved.acknowledgedAt>=kimsRecoveryAck.acknowledgedAt))kimsRecoveryAck=saved;
+    }catch(e){}
+    const ack=kimsRecoveryAck;
+    if(!ack||typeof ack.id!=='string'||!Number.isFinite(ack.acknowledgedAt)||Date.now()<ack.acknowledgedAt||Date.now()-ack.acknowledgedAt>=KIMS_RECOVERY_TTL){
+      kimsRecoveryAck=null;
+      try{sessionStorage.removeItem(KIMS_RECOVERY_ACK_KEY);}catch(e){}
+    }
+    return kimsRecoveryAck;
+  }
   function kimsGetRecovery(){
     if(!kimsValidRecovery(kimsRecovery)){
       try{kimsRecovery=JSON.parse(sessionStorage.getItem(KIMS_RECOVERY_KEY)||'null');}catch(e){kimsRecovery=null;}
     }
-    if(!kimsValidRecovery(kimsRecovery)){
+    const ack=kimsGetRecoveryAck();
+    if(!kimsValidRecovery(kimsRecovery)||kimsRecovery.id===kimsRecoveryDismissedId||kimsRecovery.id===ack?.id){
       kimsRecovery=null;
       try{sessionStorage.removeItem(KIMS_RECOVERY_KEY);}catch(e){}
     }
@@ -3828,9 +3847,16 @@ function kimsMinPrice(p){
     const field=document.getElementById('kims-recovery-copy-field');
     if(field){field.value='';field.hidden=true;}
   }
-  function kimsOpenRecoveryDialog(){
+  function kimsOpenRecoveryDialog(mode='previous'){
     const record=kimsSyncRecoveryUI();
     if(!record){kimsCloseRecoveryDialog();return;}
+    const previous=mode!=='new';
+    const title=document.getElementById('kims-recovery-title');
+    if(title)title.textContent=previous?'Retomar pedido anterior':'¡Tu pedido está listo!';
+    const previousNote=document.getElementById('kims-recovery-previous-note');
+    if(previousNote)previousNote.hidden=!previous;
+    const link=document.getElementById('kims-recovery-whatsapp');
+    if(link)link.textContent=previous?'Abrir pedido en WhatsApp':'Continuar en WhatsApp';
     const dialog=document.getElementById('kims-order-recovery-dialog');
     const feedback=document.getElementById('kims-recovery-feedback');
     if(feedback)feedback.textContent='';
@@ -3840,12 +3866,23 @@ function kimsMinPrice(p){
     }
   }
   function kimsDismissRecovery(){
-    // Quitar solamente el recordatorio local: no confirma envío, pago ni cancela el pedido. 
-    if(!kimsGetRecovery()){kimsSyncRecoveryUI();return;}
+    // Quitar solamente el recordatorio local: no confirma envío, pago ni cancela el pedido.
+    const record=kimsGetRecovery();
+    if(record)kimsRecoveryDismissedId=record.id;
     kimsRecovery=null;
     try{sessionStorage.removeItem(KIMS_RECOVERY_KEY);}catch(e){}
     kimsCloseRecoveryDialog();
     kimsSyncRecoveryUI();
+  }
+  function kimsAcknowledgeRecovery(){
+    const record=kimsGetRecovery();
+    if(!record){kimsCloseRecoveryDialog();kimsSyncRecoveryUI();return;}
+    // El cliente declara que envió el mensaje. Solo se conserva el ID y momento de la declaración.
+    // El registro de Ventas ya se solicitó al generar el pedido; NUNCA repetir esa solicitud.
+    kimsRecoveryAck={id:record.id,acknowledgedAt:Date.now(),status:'DECLARADO_ENVIADO'};
+    try{sessionStorage.setItem(KIMS_RECOVERY_ACK_KEY,JSON.stringify(kimsRecoveryAck));}catch(e){}
+    kimsDismissRecovery();
+    showToast('Gracias. Puedes seguir comprando.');
   }
   async function kimsCopyRecovery(){
     const record=kimsGetRecovery();
@@ -4125,7 +4162,7 @@ function kimsMinPrice(p){
     try{whatsappTab=window.open(whatsappUrl,'_blank');if(whatsappTab)whatsappTab.opener=null;}catch(error){}
     closeSuccessModal();
     // El cliente puede volver a abrir o copiar el mismo pedido, sin registrar otro.
-    try{kimsOpenRecoveryDialog();}catch(error){console.warn('No se pudo abrir el aviso de recuperación.',error);}
+    try{kimsOpenRecoveryDialog('new');}catch(error){console.warn('No se pudo abrir el aviso de recuperación.',error);}
     if(!whatsappTab)window.location.href=whatsappUrl;
   }
 
