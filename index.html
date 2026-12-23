@@ -1623,6 +1623,14 @@ html:has(#kims-filter-dialog[open]){overflow:hidden}
   }
   function kimsOpenLink() {
     const q = new URLSearchParams(location.search);
+    // Copia de seguridad para una navegación interceptada por un Service Worker.
+    const route=(location.pathname||'').split('/').pop();
+    if(!q.has('producto')&&/^v-[a-f0-9]{16}\.html$/.test(route||'')&&kimsShareViews){
+      for(const [key,view] of Object.entries(kimsShareViews)){
+        const color=Object.keys(view.colors||{}).find(c=>view.colors[c]===route);
+        if(color||view.default===route){q.set('producto',key);if(color)q.set('color',color);break;}
+      }
+    }
     const product = allProducts.find(p=>kimsProductKey(p)===q.get('producto'));
     const requested = kimsSlug(q.get('coleccion') || '');
     const aliases = {anime:['anime'],autos:['auto','carro'],motos:['moto','biker'],mujer:['mujer','dama'],scrunchies:['scrunch'],streetwear:['streetwear']};
@@ -1686,6 +1694,32 @@ html:has(#kims-filter-dialog[open]){overflow:hidden}
   }
 
   // Enlaces para compartir sin datos de cliente, carrito ni cupones.
+  // El manifiesto solo contiene rutas públicas de vistas que ya existen en GitHub Pages.
+  let kimsShareViews=null;
+  function kimsLoadShareViews(){
+    return fetch(new URL('kims-vistas.json',kimsBase).href,{cache:'no-cache'})
+      .then(r=>{if(!r.ok)throw new Error('Vistas no publicadas');return r.json()})
+      .then(data=>{if(data&&data.version===1&&data.products&&typeof data.products==='object')kimsShareViews=data.products})
+      .catch(()=>{}); // Si todavía no existen vistas, el enlace original sigue funcionando.
+  }
+  function kimsPreviewShareURL(url){
+    const original=new URL(url);
+    if(!kimsShareViews)return original.href;
+    const key=original.searchParams.get('producto');
+    const color=original.searchParams.get('color')||'';
+    if(!key||!Object.prototype.hasOwnProperty.call(kimsShareViews,key))return original.href;
+    const view=kimsShareViews[key];
+    // No usar la foto de otro color cuando el seleccionado no tenga vista propia.
+    const route=color?(view.colors&&Object.prototype.hasOwnProperty.call(view.colors,color)?view.colors[color]:null):view.default;
+    if(typeof route!=='string'||!/^v-[a-f0-9]{16}\.html$/.test(route))return original.href;
+    const out=new URL(route,kimsBase);
+    // La página estática ya contiene la clave y el color. Solo añadir selección necesaria.
+    for(const param of ['publico','corte','talla','pack']){
+      const v=original.searchParams.get(param);
+      if(v)out.searchParams.set(param,v);
+    }
+    return out.href;
+  }
   // La clave del producto ya incluye su colección. "TODOS" es el valor
   // predeterminado al abrir una ficha, por lo que ambos parámetros sobran.
   function kimsCompactShareURL(url){
@@ -1699,12 +1733,12 @@ html:has(#kims-filter-dialog[open]){overflow:hidden}
       const pack=selectedPack(p.id);
       const colors=Array.from(document.querySelectorAll('#scrunchies-colors-'+p.id+' select'),el=>el.value).filter(Boolean);
       const color=colors.length && colors.every(c=>c===colors[0]) ? colors[0] : '';
-      return kimsCompactShareURL(kimsLink(p.categoria,p,'',color,pack,currentAudience,''));
+      return kimsPreviewShareURL(kimsCompactShareURL(kimsLink(p.categoria,p,'',color,pack,currentAudience,'')));
     }
     const cut=document.getElementById('corte-'+p.id)?.value||'';
     const size=document.getElementById('size-'+p.id)?.value||'';
     const color=document.getElementById('selected-color-'+p.id)?.value||'';
-    return kimsCompactShareURL(kimsLink(p.categoria,p,size,color,null,currentAudience,cut));
+    return kimsPreviewShareURL(kimsCompactShareURL(kimsLink(p.categoria,p,size,color,null,currentAudience,cut)));
   }
   function kimsShareSelection(p){
     if(isScrunchie(p)){
@@ -1931,9 +1965,10 @@ function kimsCortes(valor,cat){
 }
 function kimsTallasCorte(c){return ['NIÑO','NIÑA'].includes(c)?['2','4','6','8','10','12','14','16']:['XS','S','M','L','XL','XXL'];}
 function kimsCatalogPrices(cols,cat){return Object.fromEntries(['XS','S','M','L','XL','XXL','2','4','6','8','10','12','14','16'].map((t,i)=>[t,Number(String(cols[i<6?i+3:i+5]||'').replace(',','.'))||0]));}
+  const kimsShareReady=kimsLoadShareViews();
   fetch(SHEET_CSV_URL)
     .then(response => response.text())
-    .then(data => {
+    .then(async data => {
       const lines = kimsParseCatalog(data);
       allProducts = [];
 
@@ -1990,6 +2025,11 @@ function kimsCatalogPrices(cols,cat){return Object.fromEntries(['XS','S','M','L'
 
       kimsCatalogReady = true;
       applyFilters();
+      // Solo si un Service Worker entregó el index en vez de la vista estática:
+      // esperar brevemente el manifiesto para recuperar producto y color.
+      if(/^v-[a-f0-9]{16}\.html$/.test((location.pathname||'').split('/').pop())&&!new URLSearchParams(location.search).has('producto')){
+        await Promise.race([kimsShareReady,new Promise(resolve=>setTimeout(resolve,2500))]);
+      }
       kimsOpenLink();
     })
     .catch(err => {
@@ -3305,7 +3345,7 @@ function kimsMinPrice(p){
   window.addEventListener('keydown',e=>{if(!root.classList.contains('kims-active'))return;if(e.key==='Escape')window.kimsCloseIntro();if(e.key==='ArrowRight')show(idx+1);if(e.key==='ArrowLeft')show(idx-1)});
   document.addEventListener('visibilitychange',()=>{if(!root.classList.contains('kims-active'))return;if(document.hidden){if(started){elapsed=Math.min(DURATION,elapsed+performance.now()-started)}stop();started=0;}else{started=0;timer=requestAnimationFrame(draw)}});
   let seen=false;try{seen=sessionStorage.getItem('kims_intro_seen_v1')==='1'}catch(e){}
-  if(!seen && !new URLSearchParams(location.search).has('coleccion') && !new URLSearchParams(location.search).has('producto') && !new URLSearchParams(location.search).has('publico')){root.classList.add('kims-active');root.setAttribute('aria-hidden','false');document.body.style.overflow='hidden';show(0)}
+  if(!seen && !/v-[a-f0-9]{16}\.html$/.test(location.pathname||'') && !new URLSearchParams(location.search).has('coleccion') && !new URLSearchParams(location.search).has('producto') && !new URLSearchParams(location.search).has('publico')){root.classList.add('kims-active');root.setAttribute('aria-hidden','false');document.body.style.overflow='hidden';show(0)}
 })();
 </script>
 
