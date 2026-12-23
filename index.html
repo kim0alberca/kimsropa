@@ -1365,6 +1365,23 @@ html:has(#kims-quick-dialog[open]){overflow:hidden}
 #checkout-modal .form-group label{text-transform:none;font-size:.76rem;color:#c6c6c6;font-weight:550;line-height:1.25}
 #checkout-modal .form-group input,#checkout-modal .form-group select{box-sizing:border-box;width:100%;min-height:44px;font-size:16px;padding:10px;border-color:#4b4b4b;border-radius:7px}
 #checkout-modal .form-group input:focus,#checkout-modal .form-group select:focus{border-color:#ccff00}
+/* Mantener el autocompletado del navegador, usando la misma paleta del formulario. */
+#checkout-modal .form-group input{color-scheme:dark;caret-color:#fff}
+#checkout-modal .form-group input:-webkit-autofill,
+#checkout-modal .form-group input:-webkit-autofill:hover,
+#checkout-modal .form-group input:-webkit-autofill:focus,
+#checkout-modal .form-group input:-webkit-autofill:active{
+  -webkit-box-shadow:0 0 0 1000px #111 inset!important;
+  box-shadow:0 0 0 1000px #111 inset!important;
+  -webkit-text-fill-color:#fff!important;
+  caret-color:#fff!important;
+}
+#checkout-modal .form-group input:autofill{
+  box-shadow:0 0 0 1000px #111 inset!important;
+  -webkit-text-fill-color:#fff!important;
+  caret-color:#fff!important;
+}
+#checkout-modal .form-group input:-webkit-autofill:focus{border-color:#ccff00}
 .kims-checkout-options[hidden],#kims-checkout-error[hidden],#checkout-modal select[hidden],#checkout-modal label[hidden]{display:none!important}
 .kims-checkout-options{display:grid;gap:7px;min-width:0}
 .kims-delivery-options{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -1378,7 +1395,7 @@ html:has(#kims-quick-dialog[open]){overflow:hidden}
 .kims-payment-options button{align-items:center;text-align:center;min-height:44px}
 .kims-payment-options button[aria-pressed="true"]{background:#ccff00;color:#111}
 .kims-checkout-options button:focus-visible,.kims-checkout-close:focus-visible{outline:2px solid #ccff00;outline-offset:2px}
-#checkout-modal #delivery-summary{flex:none;margin:0!important;padding:10px!important;font-size:.76rem!important;line-height:1.45!important;overflow-wrap:anywhere}
+#checkout-modal #delivery-summary{flex:none;margin:0;padding:2px 0;font-size:.76rem;line-height:1.4;color:#c1c1c1;overflow-wrap:anywhere}
 .kims-checkout-footer{flex:none;border-top:1px solid #383838;background:#161616;padding:10px 15px calc(12px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:7px}
 .kims-checkout-footer .kims-checkout-total{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-size:.83rem;color:#ddd}
 .kims-checkout-total strong{color:#ccff00;font-size:1.18rem;white-space:nowrap}
@@ -1649,7 +1666,7 @@ html:has(#kims-quick-dialog[open]){overflow:hidden}
       <label for="client-alternative">Punto de encuentro alternativo (opcional)</label>
       <input id="client-alternative" placeholder="Lugar conocido cerca de ti">
     </div>
-    <div id="delivery-summary" aria-live="polite" style="padding:12px;margin:10px 0;border:1px solid #536522;border-radius:8px;background:#202619;color:#e8f5ce;font-size:.85rem;line-height:1.6"></div>
+    <div id="delivery-summary" aria-live="polite"></div>
     <div class="form-group">
       <h4 id="kims-payment-label">Método de pago preferido</h4>
       <label for="client-payment" class="kims-checkout-native-label">Método de pago</label>
@@ -2065,14 +2082,17 @@ html:has(#kims-quick-dialog[open]){overflow:hidden}
     document.getElementById('meeting-group').style.display = deliveryType === 'Punto de encuentro' ? 'flex' : 'none';
     document.getElementById('alternative-group').style.display = deliveryType === 'A domicilio' ? 'flex' : 'none';
     const net = Math.round(cart.reduce((sum,i)=>sum+Number(i.price)*Number(i.qty),0)*(1-couponDiscount)*100)/100;
-    const info = kimsDeliveryInfo(deliveryType, net);
-    document.getElementById('delivery-summary').textContent = 'Productos: S/ '+net.toFixed(2)+' · '+info;
+    // Información logística solamente: el importe final se muestra una sola vez, en el pie fijo.
+    document.getElementById('delivery-summary').textContent =
+      deliveryType==='A domicilio'?'Entrega estimada: 1 a 2 días. Confirmamos la tarifa antes del pago.':
+      deliveryType==='Envío por Agencia Shalom'?'Entrega estimada: 3 a 5 días.':
+      'Coordinamos el lugar y horario por WhatsApp.';
     kimsSyncCheckoutChoices(net);
     const known=deliveryType==='Tienda'||deliveryType==='Punto de encuentro';
     const fee=deliveryType==='Punto de encuentro'&&net<100?5:0;
     document.getElementById('kims-checkout-total-label').textContent=known?'Total previsto':'Productos';
     document.getElementById('kims-checkout-total-amount').textContent='S/ '+(net+fee).toFixed(2);
-    document.getElementById('kims-checkout-total-note').textContent=deliveryType==='A domicilio'?'Delivery pendiente de cotizar por WhatsApp.':deliveryType==='Envío por Agencia Shalom'?'Flete pagado a Shalom en destino; no incluido.':deliveryType==='Punto de encuentro'?(fee?'Incluye S/ 5.00 de entrega céntrica.':'Entrega céntrica gratuita.'):'Recojo gratuito previa coordinación.';
+    document.getElementById('kims-checkout-total-note').textContent=deliveryType==='A domicilio'?'Delivery pendiente de cotizar por WhatsApp.':deliveryType==='Envío por Agencia Shalom'?'Flete pagado a Shalom en destino; no incluido.':deliveryType==='Punto de encuentro'?(fee?'Productos S/ '+net.toFixed(2)+' + entrega céntrica S/ 5.00.':'Entrega céntrica gratuita.'):'Recojo gratuito previa coordinación.';
   }
   function kimsCheckoutChoiceList(selectId,groupId){
     const select=document.getElementById(selectId),group=document.getElementById(groupId);
