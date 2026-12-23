@@ -1261,16 +1261,13 @@ html:has(#kims-filter-dialog[open]){overflow:hidden}
 </style>
 <style>
 /* KIM'S ROPA: escaparate compacto y recomendaciones reales. */
-#kims-browse-mode {display:flex;gap:3px;padding:3px;background:#161616;border:1px solid #343434;border-radius:8px;flex:0 0 auto}
-#kims-browse-mode button {min-height:38px;border:0;border-radius:5px;padding:6px 10px;background:transparent;color:#bbb;font:650 .76rem/1.2 system-ui;cursor:pointer}
-#kims-browse-mode button[aria-pressed="true"]{background:#30352a;color:#ccff00}
 #kims-results .kims-results-copy{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;min-width:0;flex:1}
 #kims-results h2{overflow-wrap:anywhere}
 .catalog-grid.kims-shop-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:stretch}
 .catalog-grid.kims-shop-grid .no-results{grid-column:1/-1}
 .kims-shop-card{display:flex;flex-direction:column;min-width:0;overflow:hidden;text-decoration:none;color:#fff;background:#171717;border:1px solid #333;border-radius:10px;transition:border-color .15s ease}
 .kims-shop-card:hover{border-color:#8da532}
-.kims-shop-card:focus-visible,#kims-browse-mode button:focus-visible{outline:2px solid #ccff00;outline-offset:2px}
+.kims-shop-card:focus-visible{outline:2px solid #ccff00;outline-offset:2px}
 .kims-shop-photo{display:block;width:100%;height:auto;aspect-ratio:1;object-fit:contain;background:#232323}
 .kims-shop-body{display:flex;flex:1;flex-direction:column;gap:5px;padding:10px;min-width:0}
 .kims-shop-name{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;font-size:.88rem;font-weight:720;line-height:1.25;min-height:2.5em;margin:0}
@@ -1292,6 +1289,68 @@ html:has(#kims-filter-dialog[open]){overflow:hidden}
 @media(min-width:1000px){.catalog-grid.kims-shop-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}.kims-shop-body{padding:13px}.kims-shop-name{font-size:1rem}.kims-shop-price{font-size:1.12rem}}
 @media(max-width:355px){.kims-shop-body{padding:7px}.kims-shop-name{font-size:.8rem}.kims-shop-price{font-size:.9rem}.kims-shop-action{padding:6px;font-size:.7rem}}
 @media(prefers-reduced-motion:reduce){.kims-shop-card{transition:none}}
+</style>
+<style>
+/* Catálogo único y compra rápida contextual. */
+#kims-results{align-items:baseline;flex-wrap:nowrap;gap:6px;margin:1px 0 10px}
+#kims-results h2{font-size:1.08rem;line-height:1.16;min-width:0;overflow-wrap:anywhere}
+#kims-results-count{flex:none;white-space:nowrap;font-size:.72rem}
+#kims-collections h2{text-align:left;font-size:1.08rem;letter-spacing:0;color:#eee;margin:0 0 7px}
+.kims-shop-body{gap:4px;padding:8px 9px 9px}
+.kims-shop-name{min-height:0;font-size:.85rem;line-height:1.22}
+.kims-shop-variants{font-size:.7rem;min-height:0}
+.kims-shop-price{font-size:.99rem;margin-top:auto;white-space:nowrap}
+.kims-shop-price small{display:inline;font-size:.64rem;margin:0;color:#bbb}
+.kims-shop-action{background:#242a1b;color:#dcff64;border-color:#495a29;font-size:.72rem;min-height:40px;margin-top:3px;padding:6px 7px}
+.kims-shop-photo{background:#222}
+.kims-single .color-swatches,.kims-quick-card .color-swatches{display:flex;flex-wrap:wrap;justify-content:flex-start;gap:6px}
+.color-dot.kims-named-color{width:auto!important;height:auto!important;min-height:40px;max-width:100%;padding:6px 9px;border-radius:7px;background:#222;color:#ddd;border:1px solid #4b4b4b;font:650 .73rem/1.25 system-ui;overflow-wrap:anywhere;transform:none}
+.color-dot.kims-named-color.active{background:#2c3617;color:#ccff00;border-color:#ccff00;transform:none}
+.color-dot.kims-named-color:focus-visible{outline:2px solid #ccff00;outline-offset:2px}
+#kims-cart-suggestions{padding:10px 0;margin:5px 0 7px;border-top:1px solid #333;border-bottom:1px solid #333}
+#kims-cart-suggestions h3{font-size:.97rem;margin:0 0 8px}
+#kims-cart-suggestions-grid{display:grid;grid-template-columns:1fr;gap:7px}
+.kims-cart-suggestion{display:grid;grid-template-columns:62px minmax(0,1fr) auto;align-items:center;gap:9px;min-width:0;background:#1a1a1a;border:1px solid #363636;border-radius:8px;text-decoration:none;color:#eee;padding:6px}
+.kims-cart-suggestion img{width:62px;height:62px;object-fit:contain;background:#252525;border-radius:5px}
+.kims-suggestion-info{min-width:0;display:grid;gap:3px}
+.kims-suggestion-info strong{font-size:.77rem;line-height:1.2;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+.kims-suggestion-variant{font-size:.65rem;color:#bcbcbc;overflow-wrap:anywhere}
+.kims-suggestion-price{font-size:.81rem;font-weight:750;color:#ccff00}
+.kims-suggestion-action{min-height:40px;display:flex;gap:4px;align-items:center;padding:4px 7px;border:1px solid #4d5832;border-radius:6px;background:#232819;color:#dcff64;font-size:.69rem;font-weight:750}
+.kims-cart-suggestion:focus-visible{outline:2px solid #ccff00;outline-offset:2px}
+#kims-quick-dialog{box-sizing:border-box;width:min(100%,510px);max-width:100%;max-height:calc(100vh - 18px);max-height:calc(100dvh - 18px);padding:0;border:1px solid #404040;border-top:2px solid #ccff00;border-radius:18px;background:#161616;color:#fff;overflow:hidden;box-shadow:0 8px 40px #0009;font-family:system-ui,sans-serif}
+#kims-quick-dialog[open]{display:flex;flex-direction:column}
+#kims-quick-dialog:not([open]){display:none}
+#kims-quick-dialog::backdrop{background:#000b}
+html:has(#kims-quick-dialog[open]){overflow:hidden}
+.kims-quick-head{display:flex;align-items:center;justify-content:space-between;padding:9px 13px;gap:8px;border-bottom:1px solid #353535;flex:none}
+.kims-quick-head h2{font-size:1rem;margin:0}
+.kims-quick-head button{flex:none;width:44px;height:44px;border:1px solid #444;border-radius:50%;background:#242424;color:#fff;font-size:24px;cursor:pointer}
+#kims-quick-content{min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:11px 13px}
+#kims-quick-message{padding:8px 13px 0;color:#ffce93;font-size:.83rem;font-weight:700;flex:none}
+#kims-quick-message[hidden]{display:none}
+#kims-quick-actions{flex:none;padding:10px 13px calc(10px + env(safe-area-inset-bottom,0px));border-top:1px solid #393939;background:#161616}
+#kims-quick-actions .add-btn{display:block;width:100%;min-height:48px;margin:0;font-size:.88rem}
+.kims-quick-card{display:grid;grid-template-columns:minmax(84px,108px) minmax(0,1fr);gap:6px 12px;text-align:left;background:transparent;border:0;padding:0;align-items:start}
+.kims-quick-card .kims-card-main,.kims-quick-card .kims-card-media,.kims-quick-card .kims-card-details{display:contents}
+.kims-quick-card .product-gallery{height:108px;grid-column:1;grid-row:1/4;background:#242424;margin:0}
+.kims-quick-card .product-gallery img{object-fit:contain}
+.kims-quick-card h3{grid-column:2;grid-row:1;text-align:left;line-height:1.2;font-size:1rem!important;overflow-wrap:anywhere}
+.kims-quick-card .kims-card-description{grid-column:2;grid-row:2;line-height:1.25;margin:0!important}
+.kims-quick-card .kims-detail-price{grid-column:2;grid-row:3;text-align:left;font-size:1.18rem;margin:0}
+.kims-quick-card .color-swatches-container{grid-column:1/-1;grid-row:4;align-items:flex-start;margin:7px 0 1px}
+.kims-quick-card .selector-group,.kims-quick-card .kims-size-guide,.kims-quick-card .kims-product-actions{grid-column:1/-1;margin-top:4px}
+.kims-quick-card .selector-group{padding:9px;background:#202020}
+.kims-quick-card .kims-size-guide summary{padding:7px;min-height:38px}
+.kims-quick-card .kims-product-actions{margin-top:3px}
+.kims-quick-card .kims-detail-link{border:0;background:transparent;color:#c4c4c4;text-decoration:underline;min-height:40px}
+.app-viewport.kims-cart-empty .bottom-floating-cart{display:none!important}
+.app-viewport.kims-cart-empty:not(.kims-order-mode){padding-bottom:16px}
+.app-viewport:not(.kims-order-mode) .bottom-floating-cart .btn-finish-cart{display:none}
+.app-viewport:not(.kims-order-mode) .bottom-floating-cart .btn-view-cart{background:#ccff00;color:#111;border-color:#ccff00;min-height:44px;padding:10px 18px;font-size:.85rem;font-weight:850}
+@media(max-width:600px){#kims-quick-dialog{position:fixed;inset:auto 0 0;margin:0 auto;border-radius:18px 18px 0 0}#kims-results h2{font-size:1.05rem}}
+@media(min-width:760px){#kims-cart-suggestions-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.kims-shop-body{padding:11px}.kims-shop-price{font-size:1.12rem}}
+@media(max-width:355px){.kims-shop-price{font-size:.86rem}.kims-shop-action{font-size:.66rem;padding:5px}.kims-cart-suggestion{grid-template-columns:52px minmax(0,1fr) auto;gap:6px}.kims-cart-suggestion img{width:52px;height:52px}.kims-suggestion-action{padding:4px}.kims-quick-card{grid-template-columns:90px minmax(0,1fr);gap:6px 9px}.kims-quick-card .product-gallery{height:90px}}
 </style></head>
 
 <body>
@@ -1369,14 +1428,14 @@ html:has(#kims-filter-dialog[open]){overflow:hidden}
 
   <!-- Accesos rápidos a categorías existentes en Google Sheets -->
   <section class="kims-collections" id="kims-collections" aria-label="Explora nuestras colecciones" hidden>
-    <h2>COLECCIONES DISPONIBLES</h2>
+    <h2>Colecciones</h2>
     <div class="kims-collections-grid" id="kims-collections-grid"></div>
   </section>
 
   <div id="kims-loading-status" role="status">Cargando productos...</div>
   <!-- CATÁLOGO -->
   <div id="catalog-container">
-    <div id="kims-results" hidden><div class="kims-results-copy"><h2 id="kims-results-title"></h2><span id="kims-results-count" role="status" aria-live="polite"></span></div><div id="kims-browse-mode" role="group" aria-label="Vista del catálogo"><button id="kims-mode-grid" type="button" aria-pressed="true" onclick="kimsSetBrowseMode('grid')">Diseños</button><button id="kims-mode-quick" type="button" aria-pressed="false" onclick="kimsSetBrowseMode('quick')">Compra rápida</button></div></div>
+    <div id="kims-results" hidden><h2 id="kims-results-title"></h2><span id="kims-results-count" role="status" aria-live="polite"></span></div>
     <nav id="kims-product-nav" aria-label="Navegación del producto" hidden>
       <button id="kims-product-back" class="back-catalog-btn" type="button" hidden onclick="kimsExitProduct()">← Ver toda la colección</button>
       <button id="kims-product-home" type="button" onclick="kimsGoHome()" aria-label="Ir al inicio de KIM’S ROPA"><img src="logo.png" width="25" height="25" alt="">Inicio</button>
@@ -1407,12 +1466,6 @@ html:has(#kims-filter-dialog[open]){overflow:hidden}
     </div>
 
     <div id="order-view-items" class="order-view-items"></div>
-    <section id="kims-cart-suggestions" aria-labelledby="kims-cart-suggestions-title" hidden>
-      <h3 id="kims-cart-suggestions-title">Completa tu pedido</h3>
-      <p id="kims-cart-suggestions-copy">Otros diseños y accesorios que puedes agregar.</p>
-      <div id="kims-cart-suggestions-grid"></div>
-    </section>
-
     <div class="order-view-footer order-coupon-box">
       <label for="coupon-input">¿Tienes un cupón?</label>
       <div class="order-coupon-controls">
@@ -1425,6 +1478,11 @@ html:has(#kims-filter-dialog[open]){overflow:hidden}
         <div class="order-discount-line"><span>Descuento aplicado</span><strong id="order-view-discount-amount">− S/ 0.00</strong></div>
       </div>
     </div>
+    <section id="kims-cart-suggestions" aria-labelledby="kims-cart-suggestions-title" hidden>
+      <h3 id="kims-cart-suggestions-title">Completa tu pedido</h3>
+      <div id="kims-cart-suggestions-grid"></div>
+    </section>
+
     <button type="button" class="order-continue" onclick="closeOrderSummary()">← Seguir comprando</button>
   </div>
 
@@ -1442,6 +1500,13 @@ html:has(#kims-filter-dialog[open]){overflow:hidden}
   </div>
 
 </div>
+
+<dialog id="kims-quick-dialog" aria-labelledby="kims-quick-title" onclose="kimsClearQuick()">
+  <div class="kims-quick-head"><h2 id="kims-quick-title">Elige tu producto</h2><button type="button" aria-label="Cerrar selección" autofocus onclick="kimsCloseQuick()">×</button></div>
+  <div id="kims-quick-content"></div>
+  <div id="kims-quick-message" role="status" aria-live="polite" hidden></div>
+  <div id="kims-quick-actions"></div>
+</dialog>
 
 <!-- BANNER DE AVISO DE RECUPERACIÓN -->
 <div id="restore-banner">
@@ -1626,7 +1691,9 @@ html:has(#kims-filter-dialog[open]){overflow:hidden}
   const kimsSlug = value => String(value).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
   function kimsProductKey(p) { return kimsSlug(p.categoria)+'--'+kimsSlug(p.nombre); }
   let kimsFocusedProduct = null;
-  let kimsBrowseMode = 'grid';
+  let kimsQuickProduct = null;
+  let kimsQuickAudience = '';
+  let kimsQuickFromCart = false;
   let kimsBrowseReturn = null;
   if('scrollRestoration' in history)history.scrollRestoration='manual';
   function kimsLink(category, product, size, color, pack, audience = currentAudience, cut) {
@@ -1695,6 +1762,12 @@ html:has(#kims-filter-dialog[open]){overflow:hidden}
     filteredProducts = [p]; currentPage = 1;
     document.getElementById('kims-collections').hidden = true;
     renderProducts();
+    kimsApplyProductSelection(p,q,false);
+    kimsSyncProductLink(p);
+    kimsView(p);
+    kimsScrollCatalog();
+  }
+  function kimsApplyProductSelection(p,q,quick=false){
     const size = document.getElementById('size-'+p.id);
     const wantedSize = String(q.get('talla')||'').toUpperCase();
     if(size && !isScrunchie(p)){
@@ -1713,14 +1786,11 @@ html:has(#kims-filter-dialog[open]){overflow:hidden}
     if(pack && [1,2,4].includes(Number(q.get('pack')))) {pack.value=q.get('pack');renderScrunchieColors(p.id);}
     const idx = p.variants.findIndex(v=>kimsSlug(v.color)===kimsSlug(q.get('color')||''));
     if(idx>=0) {
-      const dot=document.querySelectorAll('#catalog-grid .color-dot')[idx];
+      const dot=document.querySelectorAll((quick?'#kims-quick-content':'#catalog-grid')+' .color-dot')[idx];
       if(dot) selectColor(p.id,p.variants[idx].color,idx,dot);
       if(pack) document.querySelectorAll('#scrunchies-colors-'+p.id+' select').forEach(el=>{if([...el.options].some(o=>o.value===p.variants[idx].color))el.value=p.variants[idx].color;});
     }
     updateCardPrice(p.id);
-    kimsSyncProductLink(p);
-    kimsView(p);
-    kimsScrollCatalog();
   }
   function kimsSyncProductLink(p) {
     if(kimsFocusedProduct!==p) return;
@@ -1898,6 +1968,11 @@ html:has(#kims-filter-dialog[open]){overflow:hidden}
     return false;
   }
   function showToast(message) {
+    const quickDialog=document.getElementById('kims-quick-dialog');
+    if(quickDialog?.open){
+      const status=document.getElementById('kims-quick-message');
+      status.textContent=message;status.hidden=false;return;
+    }
     const toast = document.createElement('div');
     toast.className = 'toast-notification';
     toast.innerText = message;
@@ -2186,9 +2261,14 @@ function kimsCatalogPrices(cols,cat){return Object.fromEntries(['XS','S','M','L'
       img.removeAttribute('src');
     }
   }
-  function kimsSetBrowseMode(mode){
-    if(kimsFocusedProduct||!['grid','quick'].includes(mode))return;
-    kimsBrowseMode=mode;renderProducts();
+  function kimsBrowseOrder(products){
+    if(currentCategory!=='TODOS'||document.getElementById('search-input').value.trim())return products;
+    const groups=new Map();
+    for(const p of products){if(!groups.has(p.categoria))groups.set(p.categoria,[]);groups.get(p.categoria).push(p);}
+    const queues=[...groups.values()].sort((a,b)=>Number(isScrunchie(a[0]))-Number(isScrunchie(b[0])));
+    const ordered=[];
+    for(let i=0;ordered.length<products.length;i++)for(const q of queues)if(q[i])ordered.push(q[i]);
+    return ordered;
   }
   function kimsShopCard(p,a,fromCart=false){
     const variant=p.variants[0];
@@ -2204,8 +2284,8 @@ function kimsCatalogPrices(cols,cat){return Object.fromEntries(['XS','S','M','L'
       <img class="kims-shop-photo" src="${escapeHtml(kimsDisplayImage(variant.url))}" data-original="${escapeHtml(variant.url)}" alt="${name}" width="320" height="320" loading="lazy" decoding="async" onerror="kimsImageFallback(this)">
       <div class="kims-shop-body"><h3 class="kims-shop-name">${name}</h3>
       <div class="kims-shop-variants">${escapeHtml(variety)}</div>
-      <div class="kims-shop-price"><small>Desde</small>S/ ${price.toFixed(2)}</div>
-      <div class="kims-shop-action"><span>${isAccessory?'Elegir paquete':'Elegir opciones'}</span><span aria-hidden="true">→</span></div></div>
+      <div class="kims-shop-price"><small>Desde</small> S/ ${price.toFixed(2)}</div>
+      <div class="kims-shop-action"><span>${isAccessory?'Elegir paquete':'Elegir y comprar'}</span><span aria-hidden="true">＋</span></div></div>
     </a>`;
   }
   function kimsOpenShopCard(event,id,fromCart=false){
@@ -2214,11 +2294,41 @@ function kimsCatalogPrices(cols,cat){return Object.fromEntries(['XS','S','M','L'
     if(!p)return true;
     event.preventDefault();
     const q=new URL(event.currentTarget.href).searchParams;
+    if(kimsOpenQuick(p,q,fromCart))return false;
     if(fromCart)closeOrderSummary();
     if(!kimsFocusedProduct&&!kimsBrowseReturn){
       kimsBrowseReturn={audience:currentAudience,category:currentCategory,search:document.getElementById('search-input').value,page:currentPage,scroll:fromCart?kimsCatalogScrollBeforeOrder:window.scrollY,url:location.href};
     }
     kimsShowProduct(p,q);return false;
+  }
+  function kimsOpenQuick(p,q,fromCart=false){
+    const dialog=document.getElementById('kims-quick-dialog');
+    const content=document.getElementById('kims-quick-content');
+    const actions=document.getElementById('kims-quick-actions');
+    if(!dialog||typeof dialog.showModal!=='function'||dialog.open||document.getElementById('size-'+p.id))return false;
+    kimsQuickProduct=p;kimsQuickAudience=kimsAudienceFromParam(q.get('publico'))||currentAudience||'TODOS';kimsQuickFromCart=fromCart;
+    try{
+      content.replaceChildren();actions.replaceChildren();
+      kimsRenderProductCard(p,content,true);
+      actions.appendChild(document.getElementById('btn-add-'+p.id));
+      dialog.showModal();
+      kimsApplyProductSelection(p,q,true);content.scrollTop=0;
+      return true;
+    }catch(e){console.warn('Compra en ficha completa:',e);kimsCloseQuick();return false;}
+  }
+  function kimsClearQuick(){
+    const dialog=document.getElementById('kims-quick-dialog');
+    if(dialog&&dialog.open)return;
+    kimsQuickProduct=null;kimsQuickAudience='';kimsQuickFromCart=false;
+    document.getElementById('kims-quick-content')?.replaceChildren();
+    document.getElementById('kims-quick-actions')?.replaceChildren();
+    const message=document.getElementById('kims-quick-message');
+    if(message){message.hidden=true;message.textContent='';}
+  }
+  function kimsCloseQuick(){
+    const dialog=document.getElementById('kims-quick-dialog');
+    if(dialog&&dialog.open)dialog.close();
+    kimsClearQuick();
   }
   // Recomienda productos existentes sin sumar nada al carrito automáticamente.
   function kimsCartCandidates(){
@@ -2228,16 +2338,33 @@ function kimsCatalogPrices(cols,cat){return Object.fromEntries(['XS','S','M','L'
     const categories=new Set(existing.map(p=>p.categoria));
     const cuts=[...new Set(cart.map(i=>i.corte).filter(kimsIsCutAudience))];
     const options=allProducts.filter(p=>!excluded.has(String(p.id))&&p.variants.length&&kimsRelatedPrice(p,'TODOS')>0).map(p=>{
-      const a=cuts.find(c=>kimsMatchesAudience(p,c))||(isScrunchie(p)?'ACCESORIOS':'TODOS');
-      const score=(categories.has(p.categoria)?6:0)+(cuts.includes(a)?4:0);
-      return {p,a,score};
-    }).sort((x,y)=>y.score-x.score||kimsRelatedPrice(x.p,x.a)-kimsRelatedPrice(y.p,y.a)||x.p.id-y.p.id);
+      const match=!isScrunchie(p)?[...cart].reverse().find(i=>kimsIsCutAudience(i.corte)&&kimsMatchesAudience(p,i.corte)&&kimsTallasCorte(i.corte).includes(i.size)&&Number(p.prices[i.size])>0):null;
+      const a=match?.corte||cuts.find(c=>kimsMatchesAudience(p,c))||(isScrunchie(p)?'ACCESORIOS':'TODOS');
+      const size=match?.size||'';
+      const color=p.variants.find(v=>v.color===match?.color)?.color||p.variants[0].color;
+      const price=size?Number(p.prices[size]):kimsRelatedPrice(p,a);
+      const score=(categories.has(p.categoria)?6:0)+(cuts.includes(a)?4:0)+(size?4:0);
+      return {p,a,size,color,price,score};
+    }).sort((x,y)=>y.score-x.score||x.price-y.price||x.p.id-y.p.id);
     if(!options.length)return [];
     const result=[options[0]];
     const accessory=options.find(x=>x!==result[0]&&isScrunchie(x.p));
-    const next=(!isScrunchie(result[0].p)&&accessory)||options.find(x=>x!==result[0]);
+    const anotherPolo=options.find(x=>x!==result[0]&&!isScrunchie(x.p));
+    const net=Math.round(cart.reduce((t,i)=>t+Number(i.price)*Number(i.qty),0)*(1-couponDiscount)*100)/100;
+    const gap=100-net;
+    const next=(!isScrunchie(result[0].p)&&gap>10&&anotherPolo)||(!isScrunchie(result[0].p)&&accessory)||options.find(x=>x!==result[0]);
     if(next)result.push(next);
     return result;
+  }
+  function kimsCartSuggestionRow({p,a,size,color,price}){
+    const variant=p.variants.find(v=>v.color===color)||p.variants[0];
+    const url=kimsLink(p.categoria,p,size,color,null,a,kimsIsCutAudience(a)&&!isScrunchie(p)?a:'');
+    const name=escapeHtml(p.nombre);
+    return `<a class="kims-cart-suggestion" href="${escapeHtml(url)}" onclick="return kimsOpenShopCard(event,${p.id},true)">
+      <img src="${escapeHtml(kimsDisplayImage(variant.url))}" data-original="${escapeHtml(variant.url)}" alt="" width="66" height="66" loading="lazy" onerror="kimsImageFallback(this)">
+      <div class="kims-suggestion-info"><strong>${name}</strong>${size?`<span class="kims-suggestion-variant">${escapeHtml(a+' / '+size+' · '+color)}</span>`:''}
+      <span class="kims-suggestion-price">${size?'':'Desde '}S/ ${price.toFixed(2)}</span></div><span class="kims-suggestion-action">Elegir <span aria-hidden="true">＋</span></span>
+    </a>`;
   }
   function kimsRenderCartSuggestions(){
     const section=document.getElementById('kims-cart-suggestions');
@@ -2245,19 +2372,15 @@ function kimsCatalogPrices(cols,cat){return Object.fromEntries(['XS','S','M','L'
     if(!section||!grid)return;
     const options=kimsCartCandidates();
     section.hidden=!options.length;
-    grid.innerHTML=options.map(({p,a})=>kimsShopCard(p,a,true)).join('');
-    const copy=document.getElementById('kims-cart-suggestions-copy');
-    if(copy)copy.textContent=options.some(x=>isScrunchie(x.p))?'Otros diseños y accesorios para tu compra.':'Descubre otros diseños que puedes agregar.';
+    grid.innerHTML=options.map(kimsCartSuggestionRow).join('');
   }
   function renderProducts() {
     const grid = document.getElementById('catalog-grid');
     const paginationContainer = document.getElementById('pagination-controls');
     grid.innerHTML = '';
     grid.classList.toggle('kims-single',!!kimsFocusedProduct);
-    const compact=!kimsFocusedProduct&&kimsBrowseMode==='grid';
+    const compact=!kimsFocusedProduct;
     grid.classList.toggle('kims-shop-grid',compact);
-    document.getElementById('kims-mode-grid').setAttribute('aria-pressed',String(kimsBrowseMode==='grid'));
-    document.getElementById('kims-mode-quick').setAttribute('aria-pressed',String(kimsBrowseMode==='quick'));
     document.querySelector('.app-viewport').classList.toggle('kims-product-mode',!!kimsFocusedProduct);
     document.getElementById('kims-related').hidden=true;
     document.getElementById('kims-related-grid').innerHTML='';
@@ -2265,7 +2388,8 @@ function kimsCatalogPrices(cols,cat){return Object.fromEntries(['XS','S','M','L'
     document.getElementById('kims-product-nav').hidden = !kimsFocusedProduct;
     const results=document.getElementById('kims-results');
     results.hidden=!!kimsFocusedProduct;
-    document.getElementById('kims-results-title').textContent=(currentAudience && currentAudience!=='TODOS' ? currentAudience : 'Todos los productos')+(currentCategory!=='TODOS'?' / '+currentCategory:'');
+    const pretty=t=>String(t).toLocaleLowerCase('es').replace(/^./,c=>c.toLocaleUpperCase('es'));
+    document.getElementById('kims-results-title').textContent=currentCategory!=='TODOS'?pretty(currentCategory):(currentAudience&&currentAudience!=='TODOS'?pretty(currentAudience):'Todos los productos');
     document.getElementById('kims-results-count').textContent=filteredProducts.length+' '+(filteredProducts.length===1?'producto':'productos');
 
     if(filteredProducts.length === 0) {
@@ -2280,15 +2404,27 @@ function kimsCatalogPrices(cols,cat){return Object.fromEntries(['XS','S','M','L'
 
     const startIndex = (currentPage - 1) * itemsPerPage;
     const endIndex = startIndex + itemsPerPage;
-    const productsToDisplay = filteredProducts.slice(startIndex, endIndex);
+    const productsToDisplay = (compact?kimsBrowseOrder(filteredProducts):filteredProducts).slice(startIndex, endIndex);
 
     if(compact){
       grid.innerHTML=productsToDisplay.map(p=>kimsShopCard(p,currentAudience||'TODOS')).join('');
-    } else productsToDisplay.forEach(p => {
+    } else productsToDisplay.forEach(p=>kimsRenderProductCard(p,grid,false));
+
+    if (totalPages > 1) {
+      paginationContainer.style.display = 'flex';
+      document.getElementById('page-info').innerText = `Página ${currentPage} de ${totalPages}`;
+      document.getElementById('prev-page-btn').disabled = (currentPage === 1);
+      document.getElementById('next-page-btn').disabled = (currentPage === totalPages);
+    } else {
+      paginationContainer.style.display = 'none';
+    }
+  }
+
+  function kimsRenderProductCard(p,grid,quick=false){
       const card = document.createElement('div');
-      card.className = 'product-card';
+      card.className = quick?'product-card kims-quick-card':'product-card';
       const cardCuts=kimsCardCuts(p);
-      if(!isScrunchie(p)&&kimsIsCutAudience(currentAudience)&&cardCuts.includes(currentAudience))card.dataset.audiencePreset='true';
+      if(!isScrunchie(p)&&kimsIsCutAudience(quick?kimsQuickAudience:currentAudience)&&cardCuts.includes(quick?kimsQuickAudience:currentAudience))card.dataset.audiencePreset='true';
 
       const orderedSizes = []; 
       const availableSizes = orderedSizes.filter(s => p.prices[s] > 0);
@@ -2304,9 +2440,9 @@ function kimsCatalogPrices(cols,cat){return Object.fromEntries(['XS','S','M','L'
           <div class="product-gallery" id="gallery-${p.id}">
             ${p.variants.map((v, idx) => `
               <img 
-                src="${escapeHtml(kimsDisplayImage(v.url, !!kimsFocusedProduct))}" data-original="${escapeHtml(v.url)}" 
+                src="${escapeHtml(kimsDisplayImage(v.url, !!kimsFocusedProduct && !quick))}" data-original="${escapeHtml(v.url)}" 
                 id="img-${p.id}-${idx}" 
-                data-color="${v.color}"
+                data-color="${escapeHtml(v.color)}"
                 alt="${escapeHtml(p.nombre + (v.color === 'ÚNICO' ? '' : ' - color ' + v.color) + ' | KIM’S ROPA')}" 
                 loading="lazy" decoding="async" 
                 onerror="kimsImageFallback(this)"
@@ -2315,27 +2451,20 @@ function kimsCatalogPrices(cols,cat){return Object.fromEntries(['XS','S','M','L'
           </div>
 
           <div class="color-swatches-container">
-            <span class="color-swatches-label">Color: <strong id="color-name-${p.id}">${initialColor}</strong></span>
-            <div class="color-swatches">
-              ${p.variants.map((v, idx) => `
-                <span 
-                  class="color-dot ${idx === 0 ? 'active' : ''}" 
-                  style="background-color: ${colorMap[v.color] || '#888888'};" 
-                  title="${v.color}"
-                  onclick="selectColor(${p.id}, '${v.color}',${idx}, this)"
-                ></span>
-              `).join('')}
-            </div>
+            <span class="color-swatches-label">${isScrunchie(p)?'Vista del color':'Color'}: <strong id="color-name-${p.id}">${escapeHtml(initialColor)}</strong></span>
+            ${p.variants.length>1?`<div class="color-swatches" role="group" aria-label="Colores disponibles">
+              ${p.variants.map((v,idx)=>`<button type="button" class="color-dot kims-named-color ${idx===0?'active':''}" data-color="${escapeHtml(v.color)}" aria-pressed="${idx===0}" onclick="kimsPickColor(${p.id},${idx},this)">${escapeHtml(v.color)}</button>`).join('')}
+            </div>`:''}
           </div>
 
-          ${kimsFocusedProduct && p.variants.length>1 ? '<p class="kims-gallery-hint">Selecciona un color para ver su foto.</p>' : ''}
-          <input type="hidden" id="selected-color-${p.id}" value="${initialColor}">
+          ${!quick && kimsFocusedProduct && p.variants.length>1 ? '<p class="kims-gallery-hint">Selecciona un color para ver su foto.</p>' : ''}
+          <input type="hidden" id="selected-color-${p.id}" value="${escapeHtml(initialColor)}">
           </div>
           <div class="kims-card-details">
           <h3 style="margin: 0 0 4px 0; font-size: 1rem; color: #fff; text-transform: uppercase;"><a href="${escapeHtml(kimsLink(p.categoria,p))}" style="color:inherit;text-decoration:none;">${escapeHtml(p.nombre)}</a></h3>
           <p class="kims-card-description" style="color: #aaa; font-size: 0.75rem; margin-bottom: 8px; font-style: italic;">${escapeHtml(p.caracteristicas)}</p>
 
-          ${kimsFocusedProduct?`<div class="price-tag kims-detail-price" id="price-${p.id}">S/ ${defaultPrice.toFixed(2)}</div>`:''}
+          ${(kimsFocusedProduct||quick)?`<div class="price-tag kims-detail-price" id="price-${p.id}">S/ ${defaultPrice.toFixed(2)}</div>`:''}
           <div class="selector-group">
             ${isScrunchie(p) ? `<label>Elige tu promoción:</label>
               <select class="size-select" id="scrunchies-pack-${p.id}" aria-label="Paquete de scrunchies" onchange="updateCardPrice(${p.id}); renderScrunchieColors(${p.id})">
@@ -2349,7 +2478,6 @@ function kimsCatalogPrices(cols,cat){return Object.fromEntries(['XS','S','M','L'
               `).join('')}
             </select>
 
-            ${!kimsFocusedProduct?`<div class="price-tag" id="price-${p.id}">S/ ${defaultPrice.toFixed(2)}</div>`:''}
 
             <label style="text-align:center; margin-bottom:4px;">${isScrunchie(p) ? 'Cantidad de paquetes:' : 'Cantidad:'}</label>
             <div class="qty-controls">
@@ -2358,14 +2486,13 @@ function kimsCatalogPrices(cols,cat){return Object.fromEntries(['XS','S','M','L'
               <button class="qty-btn" type="button" onclick="changeQty(${p.id}, 1)">+</button>
             </div>
           </div>
-          ${kimsFocusedProduct ? kimsSizeGuide(p) : ''}
+          ${kimsSizeGuide(p)}
           </div>
         </div>
 
         <button class="add-btn" type="button" id="btn-add-${p.id}" onclick="addToCart(${p.id})">AÑADIR AL CARRITO</button>
         <div class="kims-product-actions">
-          ${!kimsFocusedProduct ? `<a class="kims-detail-link" href="${escapeHtml(kimsLink(p.categoria,p))}">Ver detalle</a>` : ''}
-          <button class="kims-share-btn" type="button" onclick="kimsOpenShare(${p.id})">Compartir</button>
+          ${quick ? `<a class="kims-detail-link" href="${escapeHtml(kimsLink(p.categoria,p))}">Ver ficha completa</a>` : `<button class="kims-share-btn" type="button" onclick="kimsOpenShare(${p.id})">Compartir</button>`}
         </div>
       `;
       const seen = () => { if(card.dataset.kimsViewed) return; card.dataset.kimsViewed='1'; kimsView(p); };
@@ -2380,28 +2507,34 @@ function kimsCatalogPrices(cols,cat){return Object.fromEntries(['XS','S','M','L'
         if(!isScrunchie(p))q.set('corte',document.getElementById('corte-'+p.id).value);
         q.set('color',document.getElementById('selected-color-'+p.id).value);
         if(isScrunchie(p)) q.set('pack',selectedPack(p.id));
-        if(kimsFocusedProduct!==p){
-          if(!kimsFocusedProduct&&!kimsBrowseReturn)kimsBrowseReturn={audience:currentAudience,category:currentCategory,search:document.getElementById('search-input').value,page:currentPage,scroll:window.scrollY,url:location.href};
+        if(quick){
+          const fromCart=kimsQuickFromCart,a=kimsQuickAudience;
+          if(a)q.set('publico',a);
+          kimsCloseQuick();
+          if(fromCart)closeOrderSummary();
+          if(!kimsFocusedProduct&&!kimsBrowseReturn)kimsBrowseReturn={audience:currentAudience,category:currentCategory,search:document.getElementById('search-input').value,page:currentPage,scroll:fromCart?kimsCatalogScrollBeforeOrder:window.scrollY,url:location.href};
           kimsShowProduct(p,q);
         }
+        else if(kimsFocusedProduct!==p)kimsShowProduct(p,q);
       };
       productLink.addEventListener('click',openDetail);
       const detailLink=card.querySelector('.kims-detail-link');
       if(detailLink) detailLink.addEventListener('click',openDetail);
       grid.appendChild(card);
       if (isScrunchie(p)) renderScrunchieColors(p.id); else {const g=document.getElementById("publico-"+p.id);if(g.options.length===2){g.selectedIndex=1;kimsCambiarPublico(p.id);}else {document.getElementById("size-"+p.id).replaceChildren(new Option("Selecciona talla",""));updateCardPrice(p.id);}}
-    });
-
-    if (totalPages > 1) {
-      paginationContainer.style.display = 'flex';
-      document.getElementById('page-info').innerText = `Página ${currentPage} de ${totalPages}`;
-      document.getElementById('prev-page-btn').disabled = (currentPage === 1);
-      document.getElementById('next-page-btn').disabled = (currentPage === totalPages);
-    } else {
-      paginationContainer.style.display = 'none';
-    }
+    
   }
 
+  function kimsPickColor(id,index,el){
+    const p=allProducts.find(x=>x.id===id);
+    if(!p||!p.variants[index])return;
+    const color=p.variants[index].color;
+    if(isScrunchie(p)&&selectedPack(id)===1){
+      const select=document.querySelector('#scrunchies-colors-'+id+' select');
+      if(select&&[...select.options].some(o=>o.value===color))select.value=color;
+    }
+    selectColor(id,color,index,el);
+  }
   function selectColor(prodId, colorName, index, el) {
     const hiddenInput = document.getElementById(`selected-color-${prodId}`);
     if (hiddenInput) hiddenInput.value = colorName;
@@ -2411,8 +2544,8 @@ function kimsCatalogPrices(cols,cat){return Object.fromEntries(['XS','S','M','L'
 
     const parent = el.parentElement;
     const dots = parent.querySelectorAll('.color-dot');
-    dots.forEach(d => d.classList.remove('active'));
-    el.classList.add('active');
+    dots.forEach(d => {d.classList.remove('active');d.setAttribute('aria-pressed','false');});
+    el.classList.add('active');el.setAttribute('aria-pressed','true');
 
     const product = allProducts.find(p=>p.id===prodId);
     if(product) kimsSyncProductLink(product);
@@ -2449,7 +2582,8 @@ function kimsCatalogPrices(cols,cat){return Object.fromEntries(['XS','S','M','L'
   }
   function kimsCardCuts(p){
     const cuts=kimsAvailableCuts(p);
-    return kimsIsCutAudience(currentAudience)&&cuts.includes(currentAudience)?[currentAudience]:cuts;
+    const a=kimsQuickProduct===p?kimsQuickAudience:currentAudience;
+    return kimsIsCutAudience(a)&&cuts.includes(a)?[a]:cuts;
   }
   function kimsAvailableCategories(){
     return [...new Set(allProducts.filter(p=>kimsMatchesAudience(p)).map(p=>p.categoria))];
@@ -2697,6 +2831,13 @@ function kimsMinPrice(p){
                item_category: product.categoria, price: price, quantity: qty}]
     });
 
+    if(kimsQuickProduct===product){
+      const returnToCart=kimsQuickFromCart;
+      kimsCloseQuick();
+      if(returnToCart)openOrderSummary();
+      showToast("🛒 ¡Producto agregado al carrito!");
+      return;
+    }
     showToast("🛒 ¡Producto agregado al carrito!");
 
     if(btnAdd) {
@@ -2765,6 +2906,8 @@ function kimsMinPrice(p){
     const discountAmount = totalPrice * couponDiscount;
     const finalTotal = totalPrice - discountAmount;
 
+    const viewport=document.querySelector('.app-viewport');
+    if(viewport)viewport.classList.toggle('kims-cart-empty',totalItems===0);
     const bottomCountElem = document.getElementById('bottom-cart-count');
     const bottomTotalElem = document.getElementById('bottom-cart-total');
     if(bottomCountElem) bottomCountElem.innerText = totalItems;
@@ -2789,6 +2932,7 @@ function kimsMinPrice(p){
         }
       } else {
         shippingBanner.style.display = 'block';
+        shippingBanner.style.background='#004400';shippingBanner.style.color='#ccff00';
         shippingBanner.innerText = '🚚 Entrega gratis en puntos céntricos de Piura desde S/100 después de descuentos.';
       }
     }
@@ -2799,7 +2943,7 @@ function kimsMinPrice(p){
     const netCents = Math.round(finalTotal * 100);
     if (upsellProgress) {
       upsellProgress.value = Math.min(10000, Math.max(0, netCents));
-      upsellProgress.hidden = !(totalPrice > 0 && netCents < 10000);
+      upsellProgress.hidden = !(totalPrice > 0);
     }
     if (upsellContainer && upsellText) {
       if (totalPrice > 0 && Math.round(finalTotal*100) < 10000) {
@@ -2824,6 +2968,7 @@ function kimsMinPrice(p){
       if(orderSubtotal) orderSubtotal.innerText = 'S/ ' + totalPrice.toFixed(2);
       if(orderSavings) orderSavings.innerText = '− S/ ' + discountAmount.toFixed(2);
     }
+    if(kimsCatalogReady&&document.getElementById('order-view-container').classList.contains('show'))kimsRenderCartSuggestions();
   }
 
   function dismissRestoreBanner() {
