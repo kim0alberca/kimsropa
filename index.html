@@ -1527,6 +1527,10 @@ html:has(#kims-quick-dialog[open]){overflow:hidden}
 #kims-favorites-tools button:first-child{color:#ccff00}
 .app-viewport.kims-favorites-mode .kims-footer{display:none!important}
 #kims-quick-dialog.kims-favorite-mode .kims-qty-label,#kims-quick-dialog.kims-favorite-mode .qty-controls,#kims-quick-dialog.kims-favorite-mode .kims-scr-summary,#kims-quick-dialog.kims-favorite-mode .kims-product-actions{display:none!important}
+</style><style>
+/* Comprar y guardar son acciones independientes, incluso desde el corazón. */
+#kims-quick-actions .kims-buy-without-favorite{display:block;width:100%;min-height:44px;margin:5px 0 0;padding:7px 8px;border:1px solid #474747;border-radius:8px;background:#222;color:#eee;font:700 .78rem/1.2 system-ui,sans-serif;cursor:pointer}
+#kims-quick-actions .kims-buy-without-favorite:focus-visible{outline:2px solid #ccff00;outline-offset:2px}
 </style></head>
 
 <body>
@@ -2806,8 +2810,15 @@ function kimsCatalogPrices(cols,cat){return Object.fromEntries(['XS','S','M','L'
       content.replaceChildren();actions.replaceChildren();
       kimsRenderProductCard(p,content,true);
       const primary=document.getElementById('btn-add-'+p.id);
-      if(favoriteMode)primary.onclick=()=>kimsSaveFavorite(p.id);
+      primary.onclick=favoriteMode?()=>kimsSaveFavorite(p.id):()=>addToCart(p.id);
       actions.appendChild(primary);
+      if(favoriteMode){
+        const buy=document.createElement('button');
+        buy.type='button';buy.className='kims-buy-without-favorite';
+        buy.textContent='Añadir al carrito sin guardar';
+        buy.onclick=()=>addToCart(p.id);
+        actions.appendChild(buy);
+      }
       dialog.showModal();
       kimsApplyProductSelection(p,q,true);content.scrollTop=0;
       return true;
@@ -3323,16 +3334,20 @@ function kimsMinPrice(p){
     const btnAdd = document.getElementById(`btn-add-${prodId}`);
     const selectedColorInput = document.getElementById(`selected-color-${prodId}`);
 
-    const pack = isScrunchie(product) ? selectedPack(prodId) : null;
-    const corte = pack ? "" : document.getElementById(`corte-${prodId}`).value;
-    if(!pack && !product.cortes.includes(corte)){showToast("Selecciona el corte de confección");return;}
-    const size = pack ? `PACK DE ${pack} UNIDAD${pack > 1 ? 'ES' : ''}` : sizeSelect.value;
+    const accessory=isScrunchie(product);
+    const pack = accessory ? selectedPack(prodId) : null;
+    if(accessory&&![1,2,4].includes(pack)){showToast('Selecciona un paquete disponible.');return;}
+    const corte = accessory ? "" : document.getElementById(`corte-${prodId}`)?.value||"";
+    if(!accessory && !product.cortes.includes(corte)){showToast("Selecciona para quién es el polo.");return;}
+    const size = accessory ? `PACK DE ${pack} UNIDAD${pack > 1 ? 'ES' : ''}` : sizeSelect?.value||"";
+    if(!accessory&&!kimsTallasCorte(corte).includes(size)){showToast('Selecciona una talla disponible para ese público.');return;}
     const unitColors = pack ? Array.from(document.querySelectorAll(`#scrunchies-colors-${prodId} select`)).map(el => el.value) : [];
     if (pack && (unitColors.length !== pack || unitColors.some(c => !c || /^(HTTPS?|ÚNICO)$/i.test(c) || !product.variants.some(v=>v.color===c)))) { showToast('Selecciona los colores de tu paquete.'); return; }
     const color = pack ? unitColors.map((c, i) => `${i + 1}: ${c}`).join(', ') : (selectedColorInput ? selectedColorInput.value : 'ÚNICO');
-    const price = pack ? SCRUNCHIES_PACKS[pack] : (product.prices[size] || 0);
-    const qty = parseInt(qtyInput.value) || 1;
-    if (price <= 0) { showToast("Selecciona una talla disponible."); return; }
+    if(!accessory&&!product.variants.some(v=>v.color===color)){showToast('Selecciona un color disponible.');return;}
+    const price = Number(pack ? SCRUNCHIES_PACKS[pack] : product.prices[size]);
+    const qty = Math.max(1,parseInt(qtyInput?.value,10)||1);
+    if (!Number.isFinite(price)||price<=0) { showToast(accessory?'Selecciona un paquete disponible.':'Selecciona una talla disponible.'); return; }
 
     kimsView(product);
     const variantObj = product.variants.find(v => v.color === (pack?unitColors[0]:color)) || product.variants[0];
@@ -3458,8 +3473,8 @@ function kimsMinPrice(p){
       if (totalPrice > 0) {
         shippingBanner.style.display = 'block';
         if (Math.round(finalTotal*100) >= 10000) {
-          shippingBanner.style.background = '#00ff88';
-          shippingBanner.style.color = '#000';
+          shippingBanner.style.background = '#202719';
+          shippingBanner.style.color = '#ccff00';
           shippingBanner.innerText = '🎉 ¡Entrega gratis en puntos céntricos de Piura!';
         } else {
           const falta = (100 - Math.round(finalTotal*100)/100).toFixed(2);
