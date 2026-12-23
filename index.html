@@ -1456,6 +1456,36 @@ html:has(#kims-quick-dialog[open]){overflow:hidden}
  .kims-home-copy{padding-left:9px}
  .kims-home-cta{margin-left:8px;font-size:.72rem;padding:7px 7px}
 }
+/* SCRUNCHIES: paquetes visibles, una sola paleta y selección por unidad. */
+.kims-scrunchie-card .color-swatches-container,.kims-scrunchie-card .kims-gallery-hint{display:none!important}
+.kims-scrunchie-card .selector-group{background:#1c1c1c;padding:9px;border-radius:9px;margin-bottom:6px}
+.kims-scrunchie-card.kims-quick-card .selector-group{grid-row:4}
+.kims-scrunchie-card .kims-card-description{font-style:normal!important}
+.kims-scr-heading{display:block;margin:0 0 6px;font-size:.79rem;font-weight:750;color:#eee;line-height:1.2}
+.kims-scr-heading.kims-scr-color-heading{margin:11px 0 6px}
+.kims-scr-packs,.kims-scr-palette{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.kims-scr-packs button,.kims-scr-palette button,.kims-scr-units button{appearance:none;min-width:0;border:1px solid #4a4a4a;border-radius:8px;background:#242424;color:#eee;font-family:inherit;cursor:pointer;padding:6px;min-height:44px}
+.kims-scr-packs button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:70px;text-align:center}
+.kims-scr-packs button strong{font-size:.77rem;line-height:1.15;color:inherit}
+.kims-scr-packs button .kims-scr-pack-price{font-weight:850;font-size:clamp(.85rem,3.5vw,1rem);white-space:nowrap;line-height:1.15}
+.kims-scr-packs button small{font-size:.62rem;line-height:1.1;color:#b8b8b8;white-space:nowrap}
+.kims-scr-packs button[aria-pressed="true"],.kims-scr-palette button[aria-pressed="true"],.kims-scr-units button[aria-pressed="true"]{border-color:#ccff00;background:#282f16;color:#d7ff42;box-shadow:inset 0 0 0 1px #ccff0033}
+.kims-scr-packs button[aria-pressed="true"] small{color:#e0ecb0}
+.kims-scr-units{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:0 0 8px}
+.kims-scr-units[data-count="4"]{grid-template-columns:repeat(4,minmax(0,1fr))}
+.kims-scr-units button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:5px 3px;text-align:center}
+.kims-scr-units button span{font-size:.63rem;color:#bdbdbd;line-height:1.2}
+.kims-scr-units button strong{font-size:.62rem;line-height:1.18;overflow-wrap:anywhere;color:inherit}
+.kims-scr-palette button{display:grid;grid-template-columns:30px minmax(0,1fr);align-items:center;gap:5px;min-height:48px;line-height:1.15;padding:4px;text-align:left}
+.kims-scr-palette img{display:block;width:30px;height:34px;object-fit:contain;border-radius:4px;background:#343434}
+.kims-scr-palette span{font-size:.64rem;line-height:1.18;font-weight:700;overflow-wrap:anywhere}
+.kims-scr-packs button:focus-visible,.kims-scr-palette button:focus-visible,.kims-scr-units button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.kims-scr-units[hidden],.kims-scr-heading[hidden]{display:none!important}
+.kims-scr-summary{margin:6px 0 0;text-align:center;font-size:.7rem;color:#c9c9c9;line-height:1.25}
+.kims-scrunchie-card .qty-controls .qty-btn{min-width:44px;min-height:44px}
+.kims-scrunchie-card .kims-scr-qty-label{margin-top:11px}
+.kims-scr-unavailable{font-size:.75rem;color:#ddd;padding:5px 0}
+@media(max-width:355px){.kims-scr-packs button{padding:5px 3px}.kims-scr-packs button strong{font-size:.71rem}.kims-scr-packs button small{font-size:.58rem}.kims-scr-palette button{grid-template-columns:25px minmax(0,1fr);gap:4px;padding:4px 3px}.kims-scr-palette img{width:25px;height:31px}.kims-scr-palette span{font-size:.6rem}}
 </style></head>
 
 <body>
@@ -1903,12 +1933,20 @@ html:has(#kims-quick-dialog[open]){overflow:hidden}
       }
     }
     const pack = document.getElementById('scrunchies-pack-'+p.id);
-    if(pack && [1,2,4].includes(Number(q.get('pack')))) {pack.value=q.get('pack');renderScrunchieColors(p.id);}
     const idx = p.variants.findIndex(v=>kimsSlug(v.color)===kimsSlug(q.get('color')||''));
-    if(idx>=0) {
+    if(pack&&isScrunchie(p)){
+      if([1,2,4].includes(Number(q.get('pack')))){pack.value=q.get('pack');renderScrunchieColors(p.id);}
+      const units=Array.from(document.querySelectorAll('#scrunchies-colors-'+p.id+' select'));
+      if(idx>=0)units.forEach(el=>{if([...el.options].some(o=>o.value===p.variants[idx].color))el.value=p.variants[idx].color;});
+      // Preserve each color when the customer opens the full product from quick buy.
+      try{
+        const mixed=JSON.parse(q.get('pack-colors')||'null');
+        if(Array.isArray(mixed)&&mixed.length===units.length&&mixed.every((c,i)=>[...units[i].options].some(o=>o.value===c)))units.forEach((el,i)=>{el.value=mixed[i];});
+      }catch(_){}
+      kimsSyncScrunchieUI(p.id);
+    }else if(idx>=0) {
       const dot=document.querySelectorAll((quick?'#kims-quick-content':'#catalog-grid')+' .color-dot')[idx];
       if(dot) selectColor(p.id,p.variants[idx].color,idx,dot);
-      if(pack) document.querySelectorAll('#scrunchies-colors-'+p.id+' select').forEach(el=>{if([...el.options].some(o=>o.value===p.variants[idx].color))el.value=p.variants[idx].color;});
     }
     updateCardPrice(p.id);
   }
@@ -2346,23 +2384,112 @@ function kimsCatalogPrices(cols,cat){return Object.fromEntries(['XS','S','M','L'
     return el ? Number(el.value) : 1;
   }
 
-  // Un selector de color por cada scrunchie incluido en el paquete.
+  // Los select internos mantienen la estructura de pedidos, cupones y enlaces existentes.
+  function kimsScrunchiePackMarkup(id){
+    const packs=Object.entries(SCRUNCHIES_PACKS);
+    return `<span class="kims-scr-heading">Elige tu paquete</span>
+      <select class="kims-choice-native" tabindex="-1" aria-hidden="true" id="scrunchies-pack-${id}" aria-label="Paquete de scrunchies">
+        ${packs.map(([n,price])=>`<option value="${n}">${n} ${n==='1'?'unidad':'unidades'} — S/ ${price.toFixed(2)}</option>`).join('')}
+      </select>
+      <div class="kims-scr-packs" id="kims-scr-packs-${id}" role="group" aria-label="Paquetes disponibles">
+        ${packs.map(([n,price])=>`<button type="button" data-pack="${n}" aria-pressed="${n==='1'}" onclick="kimsChooseScrunchiePack(${id},${n})"><strong>${n} ${n==='1'?'unidad':'unidades'}</strong><span class="kims-scr-pack-price">S/ ${price.toFixed(2)}</span><small>S/ ${(price/Number(n)).toFixed(2)} c/u</small></button>`).join('')}
+      </div><div id="scrunchies-colors-${id}"></div>`;
+  }
+  function kimsChooseScrunchiePack(id,n){
+    const pack=document.getElementById('scrunchies-pack-'+id);
+    if(!pack||!Object.prototype.hasOwnProperty.call(SCRUNCHIES_PACKS,n))return;
+    if(Number(pack.value)!==Number(n)){
+      pack.value=String(n);
+      renderScrunchieColors(id);
+    }
+    updateCardPrice(id);
+    kimsUpdateScrunchieTotal(id);
+  }
   function renderScrunchieColors(prodId) {
-    const product = allProducts.find(p => p.id === prodId);
-    const container = document.getElementById(`scrunchies-colors-${prodId}`);
-    if (!product || !container || !isScrunchie(product)) return;
-    const count = selectedPack(prodId);
-    const oldSelections = Array.from(container.querySelectorAll('select')).map(el => el.value);
-    const validColors = product.variants.filter(v => v.color && !/^(HTTPS?|ÚNICO)$/i.test(v.color));
-    const options = validColors.map(v => `<option value="${escapeHtml(v.color)}">${escapeHtml(v.color)}</option>`).join('');
-    if (!options) { container.innerHTML = '<small>Configura los colores en la columna URL IMAGEN como COLOR: enlace.</small>'; return; }
-    container.innerHTML = `<label style="display:block;margin:8px 0 5px;">Elige el color de cada scrunchie:</label>` +
-      Array.from({length: count}, (_, i) => `<label style="display:block;margin:5px 0;font-size:0.75rem;">Unidad ${i+1}
-        <select class="size-select scrunchie-unit-color" aria-label="Color de scrunchie ${i+1}" style="margin-top:3px;">${options}</select>
-      </label>`).join('');
-    container.querySelectorAll('select').forEach((el, i) => {
-      if (oldSelections[i] && product.variants.some(v => v.color === oldSelections[i])) el.value = oldSelections[i];
+    const product=allProducts.find(p=>p.id===prodId);
+    const container=document.getElementById('scrunchies-colors-'+prodId);
+    if(!product||!container||!isScrunchie(product))return;
+    const count=selectedPack(prodId);
+    const oldSelections=Array.from(container.querySelectorAll('select'),el=>el.value);
+    const validColors=product.variants.map((v,i)=>({v,i})).filter(({v})=>v.color&&!/^(HTTPS?|ÚNICO)$/i.test(v.color));
+    if(!validColors.length){
+      container.innerHTML='<p class="kims-scr-unavailable">No hay colores disponibles para este paquete.</p>';
+      return;
+    }
+    const valid=new Set(validColors.map(({v})=>v.color));
+    const first=valid.has(oldSelections[0])?oldSelections[0]:validColors[0].v.color;
+    const selected=Array.from({length:count},(_,i)=>valid.has(oldSelections[i])?oldSelections[i]:first);
+    const options=validColors.map(({v})=>`<option value="${escapeHtml(v.color)}">${escapeHtml(v.color)}</option>`).join('');
+    container.dataset.activeUnit=String(Math.min(Math.max(0,Number(container.dataset.activeUnit)||0),count-1));
+    container.innerHTML=selected.map((_,i)=>`<select class="kims-choice-native scrunchie-unit-color" tabindex="-1" aria-hidden="true" aria-label="Color de scrunchie ${i+1}">${options}</select>`).join('')+
+      `<span class="kims-scr-heading kims-scr-color-heading" id="kims-scr-color-title-${prodId}">${count===1?'Elige tu color':'Colores del paquete'}</span>
+      <div class="kims-scr-units" data-count="${count}" role="group" aria-label="Elige qué unidad cambiar" ${count===1?'hidden':''}>
+        ${selected.map((color,i)=>`<button type="button" data-unit="${i}" aria-pressed="false" onclick="kimsChooseScrunchieUnit(${prodId},${i})"><span>Unidad ${i+1}</span><strong>${escapeHtml(color)}</strong></button>`).join('')}
+      </div>
+      <span class="kims-scr-heading" id="kims-scr-palette-title-${prodId}" ${count===1?'hidden':''}>${count>1?'Color de la unidad '+(Number(container.dataset.activeUnit)+1):''}</span>
+      <div class="kims-scr-palette" role="group" aria-label="Colores disponibles">
+        ${validColors.map(({v,i})=>`<button type="button" data-variant="${i}" aria-pressed="false" onclick="kimsChooseScrunchieColor(${prodId},${i})"><img src="${escapeHtml(kimsDisplayImage(v.url))}" data-original="${escapeHtml(v.url)}" alt="" width="30" height="34" loading="lazy" decoding="async" onerror="kimsImageFallback(this)"><span>${escapeHtml(v.color)}</span></button>`).join('')}
+      </div>`;
+    container.querySelectorAll('select').forEach((el,i)=>{el.value=selected[i];});
+    kimsSyncScrunchieUI(prodId);
+  }
+  function kimsSyncScrunchieUI(id){
+    const p=allProducts.find(x=>x.id===id);
+    const container=document.getElementById('scrunchies-colors-'+id);
+    const packBox=document.getElementById('kims-scr-packs-'+id);
+    if(!p||!container||!isScrunchie(p))return;
+    if(packBox)packBox.querySelectorAll('button[data-pack]').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.pack)===selectedPack(id))));
+    const units=Array.from(container.querySelectorAll('select'));
+    if(!units.length){kimsUpdateScrunchieTotal(id);return;}
+    const active=Math.min(Math.max(0,Number(container.dataset.activeUnit)||0),units.length-1);
+    container.dataset.activeUnit=String(active);
+    const color=units[active].value;
+    container.querySelectorAll('button[data-unit]').forEach(b=>{
+      const index=Number(b.dataset.unit);
+      b.setAttribute('aria-pressed',String(index===active));
+      const label=b.querySelector('strong');
+      if(label)label.textContent=units[index]?.value||'';
     });
+    const title=document.getElementById('kims-scr-palette-title-'+id);
+    if(title)title.textContent='Color de la unidad '+(active+1);
+    container.querySelectorAll('button[data-variant]').forEach(b=>b.setAttribute('aria-pressed',String(p.variants[Number(b.dataset.variant)]?.color===color)));
+    const idx=p.variants.findIndex(v=>v.color===color);
+    if(idx>=0){
+      const gallery=document.getElementById('gallery-'+id);
+      const dot=gallery?.parentElement?.querySelectorAll('.color-dot')[idx];
+      if(dot)selectColor(id,color,idx,dot);
+      else{
+        const hidden=document.getElementById('selected-color-'+id);
+        if(hidden)hidden.value=color;
+        const label=document.getElementById('color-name-'+id);
+        if(label)label.textContent=color;
+        kimsSyncProductLink(p);
+      }
+    }
+    kimsUpdateScrunchieTotal(id);
+  }
+  function kimsChooseScrunchieUnit(id,index){
+    const container=document.getElementById('scrunchies-colors-'+id);
+    if(!container||!Number.isInteger(index)||index<0||index>=container.querySelectorAll('select').length)return;
+    container.dataset.activeUnit=String(index);
+    kimsSyncScrunchieUI(id);
+  }
+  function kimsChooseScrunchieColor(id,index){
+    const p=allProducts.find(x=>x.id===id);
+    const container=document.getElementById('scrunchies-colors-'+id);
+    const color=p?.variants[index]?.color;
+    if(!p||!isScrunchie(p)||!container||!color)return;
+    const select=container.querySelectorAll('select')[Number(container.dataset.activeUnit)||0];
+    if(!select||![...select.options].some(o=>o.value===color))return;
+    select.value=color;
+    kimsSyncScrunchieUI(id);
+  }
+  function kimsUpdateScrunchieTotal(id){
+    const summary=document.getElementById('kims-scr-summary-'+id);
+    const qty=document.getElementById('qty-'+id);
+    if(!summary||!qty)return;
+    const count=selectedPack(id)*Math.max(1,parseInt(qty.value,10)||1);
+    summary.textContent=count+' '+(count===1?'scrunchie':'scrunchies')+' en total';
   }
 
   function escapeHtml(value) {
@@ -2589,7 +2716,7 @@ function kimsCatalogPrices(cols,cat){return Object.fromEntries(['XS','S','M','L'
 
   function kimsRenderProductCard(p,grid,quick=false){
       const card = document.createElement('div');
-      card.className = quick?'product-card kims-quick-card':'product-card';
+      card.className = (quick?'product-card kims-quick-card':'product-card')+(isScrunchie(p)?' kims-scrunchie-card':'');
       const cardCuts=kimsCardCuts(p);
       if(!isScrunchie(p)&&kimsIsCutAudience(quick?kimsQuickAudience:currentAudience)&&cardCuts.includes(quick?kimsQuickAudience:currentAudience))card.dataset.audiencePreset='true';
 
@@ -2629,16 +2756,11 @@ function kimsCatalogPrices(cols,cat){return Object.fromEntries(['XS','S','M','L'
           </div>
           <div class="kims-card-details">
           <h3 style="margin: 0 0 4px 0; font-size: 1rem; color: #fff; text-transform: uppercase;"><a href="${escapeHtml(kimsLink(p.categoria,p))}" style="color:inherit;text-decoration:none;">${escapeHtml(p.nombre)}</a></h3>
-          <p class="kims-card-description" style="color: #aaa; font-size: 0.75rem; margin-bottom: 8px; font-style: italic;">${escapeHtml(p.caracteristicas)}</p>
+          <p class="kims-card-description" style="color: #aaa; font-size: 0.75rem; margin-bottom: 8px; font-style: italic;">${escapeHtml(isScrunchie(p)?String(p.caracteristicas).replace(/\s*[—–-]\s*Promoci[oó]n:.*$/i,''):p.caracteristicas)}</p>
 
           ${(kimsFocusedProduct||quick)?`<div class="price-tag kims-detail-price" id="price-${p.id}">S/ ${defaultPrice.toFixed(2)}</div>`:''}
           <div class="selector-group">
-            ${isScrunchie(p) ? `<label>Elige tu promoción:</label>
-              <select class="size-select" id="scrunchies-pack-${p.id}" aria-label="Paquete de scrunchies" onchange="updateCardPrice(${p.id}); renderScrunchieColors(${p.id})">
-                <option value="1">1 scrunchie — S/ 3.00</option>
-                <option value="2">2 scrunchies — S/ 5.00</option>
-                <option value="4">4 scrunchies — S/ 10.00</option>
-              </select><div id="scrunchies-colors-${p.id}"></div>` : `<label class="kims-audience-label">Público:</label><select class="size-select" id="publico-${p.id}" onchange="kimsCambiarPublico(${p.id})"><option value="">Selecciona público</option>${['ADULTO','INFANTIL'].filter(g=>cardCuts.some(c=>kimsGrupoCorte(c)===g&&kimsTallasCorte(c).some(t=>p.prices[t]>0))).map(g=>`<option>${g}</option>`).join('')}</select><label class="kims-audience-label">Para:</label><select class="size-select" id="corte-${p.id}" onchange="kimsCambiarCorte(${p.id})"><option value="">Selecciona público primero</option></select><label>Talla:</label>`}
+            ${isScrunchie(p) ? kimsScrunchiePackMarkup(p.id) : `<label class="kims-audience-label">Público:</label><select class="size-select" id="publico-${p.id}" onchange="kimsCambiarPublico(${p.id})"><option value="">Selecciona público</option>${['ADULTO','INFANTIL'].filter(g=>cardCuts.some(c=>kimsGrupoCorte(c)===g&&kimsTallasCorte(c).some(t=>p.prices[t]>0))).map(g=>`<option>${g}</option>`).join('')}</select><label class="kims-audience-label">Para:</label><select class="size-select" id="corte-${p.id}" onchange="kimsCambiarCorte(${p.id})"><option value="">Selecciona público primero</option></select><label>Talla:</label>`}
             <select class="size-select" id="size-${p.id}" aria-label="Talla" onchange="updateCardPrice(${p.id})" ${isScrunchie(p) ? 'style="display:none"' : ''}>
               <option value="">Selecciona talla</option>${orderedSizes.map(size => `
                 <option value="${size}" ${size === defaultSize ? 'selected' : ''} ${p.prices[size] <= 0 ? 'disabled' : ''}>Talla ${size}${/^\d+$/.test(size) ? ' (infantil)' : ''}${p.prices[size] <= 0 ? ' (no disponible)' : ''}</option>
@@ -2646,12 +2768,13 @@ function kimsCatalogPrices(cols,cat){return Object.fromEntries(['XS','S','M','L'
             </select>
 
 
-            <label style="text-align:center; margin-bottom:4px;">${isScrunchie(p) ? 'Cantidad de paquetes:' : 'Cantidad:'}</label>
+            <label class="${isScrunchie(p)?'kims-scr-qty-label':''}" style="text-align:center; margin-bottom:4px;">${isScrunchie(p) ? 'Cantidad de paquetes:' : 'Cantidad:'}</label>
             <div class="qty-controls">
               <button class="qty-btn" type="button" onclick="changeQty(${p.id}, -1)">-</button>
               <input type="text" class="qty-input" id="qty-${p.id}" aria-label="Cantidad" value="1" readonly>
               <button class="qty-btn" type="button" onclick="changeQty(${p.id}, 1)">+</button>
             </div>
+            ${isScrunchie(p)?`<p class="kims-scr-summary" id="kims-scr-summary-${p.id}" aria-live="polite"></p>`:''}
           </div>
           ${kimsSizeGuide(p)}
           </div>
@@ -2673,7 +2796,10 @@ function kimsCatalogPrices(cols,cat){return Object.fromEntries(['XS','S','M','L'
         q.set('talla',document.getElementById('size-'+p.id).value);
         if(!isScrunchie(p))q.set('corte',document.getElementById('corte-'+p.id).value);
         q.set('color',document.getElementById('selected-color-'+p.id).value);
-        if(isScrunchie(p)) q.set('pack',selectedPack(p.id));
+        if(isScrunchie(p)){
+          q.set('pack',selectedPack(p.id));
+          q.set('pack-colors',JSON.stringify(Array.from(document.querySelectorAll('#scrunchies-colors-'+p.id+' select'),el=>el.value)));
+        }
         if(quick){
           const fromCart=kimsQuickFromCart,a=kimsQuickAudience;
           if(a)q.set('publico',a);
@@ -2696,10 +2822,7 @@ function kimsCatalogPrices(cols,cat){return Object.fromEntries(['XS','S','M','L'
     const p=allProducts.find(x=>x.id===id);
     if(!p||!p.variants[index])return;
     const color=p.variants[index].color;
-    if(isScrunchie(p)&&selectedPack(id)===1){
-      const select=document.querySelector('#scrunchies-colors-'+id+' select');
-      if(select&&[...select.options].some(o=>o.value===color))select.value=color;
-    }
+    if(isScrunchie(p)){kimsChooseScrunchieColor(id,index);return;}
     selectColor(id,color,index,el);
   }
   function selectColor(prodId, colorName, index, el) {
@@ -2938,6 +3061,7 @@ function kimsMinPrice(p){
       if(new Set(values).size>1){const note=document.createElement('span');note.className='kims-quick-price-note';note.textContent='El precio varía según la talla';priceEl.appendChild(note);}
     }
     kimsPremiumStore(prodId);
+    if(isScrunchie(product))kimsUpdateScrunchieTotal(prodId);
     kimsQuickButtonPrice(product);
   }
   function kimsQuickButtonPrice(product){
@@ -2957,7 +3081,10 @@ function kimsMinPrice(p){
     if(currentQty < 1) currentQty = 1;
     qtyInput.value = currentQty;
     const product=allProducts.find(p=>p.id===prodId);
-    if(product)kimsQuickButtonPrice(product);
+    if(product){
+      if(isScrunchie(product))kimsUpdateScrunchieTotal(prodId);
+      kimsQuickButtonPrice(product);
+    }
   }
 
   function addToCart(prodId) {
@@ -2974,14 +3101,14 @@ function kimsMinPrice(p){
     if(!pack && !product.cortes.includes(corte)){showToast("Selecciona el corte de confección");return;}
     const size = pack ? `PACK DE ${pack} UNIDAD${pack > 1 ? 'ES' : ''}` : sizeSelect.value;
     const unitColors = pack ? Array.from(document.querySelectorAll(`#scrunchies-colors-${prodId} select`)).map(el => el.value) : [];
-    if (pack && (unitColors.length !== pack || unitColors.some(c => !c || /^(HTTPS?|ÚNICO)$/i.test(c)))) { showToast('Selecciona los colores de tu paquete.'); return; }
+    if (pack && (unitColors.length !== pack || unitColors.some(c => !c || /^(HTTPS?|ÚNICO)$/i.test(c) || !product.variants.some(v=>v.color===c)))) { showToast('Selecciona los colores de tu paquete.'); return; }
     const color = pack ? unitColors.map((c, i) => `${i + 1}: ${c}`).join(', ') : (selectedColorInput ? selectedColorInput.value : 'ÚNICO');
     const price = pack ? SCRUNCHIES_PACKS[pack] : (product.prices[size] || 0);
     const qty = parseInt(qtyInput.value) || 1;
     if (price <= 0) { showToast("Selecciona una talla disponible."); return; }
 
     kimsView(product);
-    const variantObj = product.variants.find(v => v.color === color) || product.variants[0];
+    const variantObj = product.variants.find(v => v.color === (pack?unitColors[0]:color)) || product.variants[0];
     const imgUrl = variantObj ? variantObj.url : '';
     const originalUrl = variantObj ? variantObj.originalUrl : '';
 
@@ -3006,6 +3133,7 @@ function kimsMinPrice(p){
     }
 
     qtyInput.value = 1;
+    if(pack)kimsUpdateScrunchieTotal(prodId);
     saveAndSyncCart();
     kimsTrack('add_to_cart', {
       currency: 'PEN', value: Number((price * qty).toFixed(2)),
