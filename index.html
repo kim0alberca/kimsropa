@@ -799,18 +799,8 @@
     }
   
 
-  /* Accesos visuales a colecciones: independientes del carrusel y del carrito */
+  /* Posición inicial del catálogo */
   #catalog-container{scroll-margin-top:125px}
-  .kims-collections[hidden]{display:none!important}
-  .kims-collections{padding:16px 10px 8px;max-width:1180px;width:100%;margin:0 auto}
-  .kims-collections h2{font-size:1.08rem;color:#ccff00;text-align:center;margin:0 0 5px;letter-spacing:.6px}
-  .kims-collections p{font-size:.79rem;color:#bbb;text-align:center;margin:0 0 14px}
-  .kims-collections-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-  .kims-collection-card{appearance:none;display:block;position:relative;border:1px solid #383838;border-radius:12px;overflow:hidden;background:#1b1b1b;color:#fff;cursor:pointer;padding:0;min-width:0;text-align:center}
-  .kims-collection-card img{display:block;width:100%;aspect-ratio:1199/1312;object-fit:contain;background:#151515}
-  .kims-collection-card span{display:block;padding:9px 3px;font-weight:800;font-size:.8rem;letter-spacing:.3px}
-  .kims-collection-card:focus-visible{outline:3px solid #ccff00;outline-offset:2px}
-  @media(max-width:650px){.kims-collections-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.kims-collection-card span{font-size:.75rem}.kims-collections{padding-top:13px}}
 
   /* KIM'S ROPA: presentación de colecciones, independiente de pedidos y catálogo */
 
@@ -824,8 +814,7 @@
   /* CLS: reservar espacio durante la carga inicial del catálogo. */
   .app-viewport.kims-loading #catalog-container{min-height:calc(100vh + 420px)}
   .app-viewport.kims-loading .kims-footer,
-  .app-viewport.kims-loading #catalog-container,
-  .app-viewport.kims-loading #kims-collections{visibility:hidden}
+  .app-viewport.kims-loading #catalog-container{visibility:hidden}
   #kims-loading-status{display:none}
   .app-viewport.kims-loading #kims-loading-status{display:block;position:absolute;top:240px;left:0;right:0;text-align:center;color:#ccc;pointer-events:none}
   #welcome-banner{height:min(150px,37.0153vw);max-height:none}
@@ -883,9 +872,6 @@ html:has(#kims-filter-dialog[open]){overflow:hidden}
 #kims-results h2{font-size:1.12rem;margin:0;color:#fff}
 #kims-results-count{color:#bbb;font-size:.78rem}
 #kims-results[hidden]{display:none!important}
-#kims-collections .kims-collections-grid{display:flex;overflow-x:auto;gap:9px;scrollbar-width:thin;padding-bottom:5px}
-#kims-collections .kims-collection-card{flex:0 0 128px}
-#kims-collections .kims-collection-card img{height:100px;aspect-ratio:auto;object-fit:cover}
 .product-card[data-audience-preset="true"] .kims-audience-label,
 .product-card[data-audience-preset="true"] [id^="publico-"][id$="-premium"],
 .product-card[data-audience-preset="true"] [id^="corte-"][id$="-premium"]{display:none}
@@ -920,10 +906,7 @@ html:has(#kims-filter-dialog[open]){overflow:hidden}
  .app-viewport.kims-product-mode #welcome-banner,
  .app-viewport.kims-product-mode .trust-strip,
  .app-viewport.kims-product-mode #shipping-banner,
- .app-viewport.kims-product-mode #top-panel,
- .app-viewport.kims-product-mode #kims-collections{display:none!important}
- #kims-collections .kims-collection-card{flex-basis:112px}
- #kims-collections .kims-collection-card img{height:82px}
+ .app-viewport.kims-product-mode #top-panel{display:none!important}
  /* Las fotos del catálogo deben mostrar la prenda completa. */
  .catalog-grid:not(.kims-single) .product-gallery{height:clamp(175px,70vw,270px);background:#181818}
  .catalog-grid:not(.kims-single) .product-gallery img{object-fit:contain}
@@ -941,7 +924,6 @@ html:has(#kims-filter-dialog[open]){overflow:hidden}
 .app-viewport.kims-order-mode .trust-strip,
 .app-viewport.kims-order-mode #shipping-banner,
 .app-viewport.kims-order-mode #top-panel,
-.app-viewport.kims-order-mode #kims-collections,
 .app-viewport.kims-order-mode .bottom-floating-cart .btn-view-cart{
   display:none!important;
 }
@@ -1279,7 +1261,6 @@ html:has(#kims-filter-dialog[open]){overflow:hidden}
 #kims-results{align-items:baseline;flex-wrap:nowrap;gap:6px;margin:1px 0 10px}
 #kims-results h2{font-size:1.08rem;line-height:1.16;min-width:0;overflow-wrap:anywhere}
 #kims-results-count{flex:none;white-space:nowrap;font-size:.72rem}
-#kims-collections h2{text-align:left;font-size:1.08rem;letter-spacing:0;color:#eee;margin:0 0 7px}
 .kims-shop-body{gap:4px;padding:8px 9px 9px}
 .kims-shop-name{min-height:0;font-size:.85rem;line-height:1.22}
 .kims-shop-variants{font-size:.7rem;min-height:0}
@@ -1424,13 +1405,7 @@ html:has(#kims-quick-dialog[open]){overflow:hidden}
 .kims-home-mode .trust-strip{font-size:.67rem;gap:5px 10px;padding:7px 10px;background:#181818}
 .app-viewport:not(.kims-home-mode) .trust-strip{display:none}
 .kims-home-cta:focus-visible,.kims-brand-contact:focus-visible,.kims-home-photo:focus-visible{outline:2px solid #ccff00;outline-offset:2px}
-/* Una sola fila de colecciones: el espacio principal pertenece a los productos. */
-#kims-collections{padding:8px 10px 3px;scroll-margin-top:132px}
-#kims-collections .kims-collections-grid{display:flex;flex-wrap:nowrap;align-items:center;gap:6px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin;scrollbar-color:#535353 transparent;padding:2px 2px 5px}
-#kims-collections .kims-collection-card{display:flex;align-items:center;justify-content:center;flex:0 0 auto;min-width:0;min-height:40px;border:1px solid #414141;border-radius:999px;background:#1c1c1c;color:#ededed;text-align:center;transition:border-color .15s}
-#kims-collections .kims-collection-card .kims-collection-title{padding:7px 11px;font-size:.72rem;font-weight:650;line-height:1.2;letter-spacing:0;white-space:nowrap}
-@media(hover:hover){#kims-collections .kims-collection-card:hover{border-color:#ccff00;color:#ccff00}}
-#kims-collections .kims-collection-card:focus-visible{outline:2px solid #ccff00;outline-offset:1px}
+/* Los precios de las tarjetas se ajustan al ancho disponible. */
 .catalog-grid.kims-shop-grid .kims-shop-card .kims-shop-price,.kims-related-grid .kims-shop-price{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:4px;row-gap:2px;white-space:normal}
 .kims-shop-price small{white-space:nowrap}
 .kims-shop-price .kims-shop-amount{white-space:nowrap}
@@ -1452,8 +1427,6 @@ html:has(#kims-quick-dialog[open]){overflow:hidden}
  .kims-home-cta{font-size:.92rem;max-width:300px;margin:6px 30px 26px;align-self:start;justify-content:space-between}
  .kims-home-photo{margin:0;border-radius:0;align-items:center;max-height:340px}
  #welcome-banner .kims-home-photo img{height:100%;max-height:340px;aspect-ratio:1199/1312;object-fit:contain}
- #kims-collections{padding:10px 24px 3px}
- #kims-collections .kims-collection-card .kims-collection-title{font-size:.79rem;padding:9px 15px}
 }
 @media(max-width:350px){
  .kims-home-inner{padding:9px}
@@ -1465,12 +1438,8 @@ html:has(#kims-quick-dialog[open]){overflow:hidden}
  .kims-home-copy h1{font-size:1.08rem}
  .kims-home-copy p,.kims-home-price{font-size:.66rem}
  .kims-home-cta{font-size:.79rem;margin:7px 10px 10px}
- #kims-collections .kims-collections-grid{gap:5px}
- #kims-collections .kims-collection-card .kims-collection-title{font-size:.69rem;padding:7px 9px}
 }
-@media(min-width:601px){.app-viewport:not(.kims-home-mode) #kims-collections{display:none!important}}
 @media(hover:none){.kims-shop-card:hover{border-color:#333}}
-@media(prefers-reduced-motion:reduce){#kims-collections .kims-collection-card{transition:none}}
 @media(max-width:659px){
  .kims-home-inner{padding-bottom:9px}
  .kims-brand-row{padding-bottom:9px}
@@ -1561,11 +1530,6 @@ html:has(#kims-quick-dialog[open]){overflow:hidden}
     <div class="filter-container" id="filter-bar" role="group" aria-label="Categorías disponibles" hidden></div>
   </div>
 
-
-  <!-- Accesos rápidos a categorías existentes en Google Sheets -->
-  <section class="kims-collections" id="kims-collections" aria-label="Explora nuestras colecciones" hidden>
-    <div class="kims-collections-grid" id="kims-collections-grid"></div>
-  </section>
 
   <div id="kims-loading-status" role="status">Cargando productos...</div>
   <!-- CATÁLOGO -->
@@ -1917,7 +1881,6 @@ html:has(#kims-quick-dialog[open]){overflow:hidden}
     document.getElementById('search-input').value = '';
     kimsRenderFilterBar();
     filteredProducts = [p]; currentPage = 1;
-    document.getElementById('kims-collections').hidden = true;
     renderProducts();
     kimsApplyProductSelection(p,q,false);
     kimsSyncProductLink(p);
@@ -2407,47 +2370,6 @@ function kimsCatalogPrices(cols,cat){return Object.fromEntries(['XS','S','M','L'
   }
 
 
-  // Construye accesos únicamente para categorías que realmente existen en la hoja.
-  function renderCollectionShortcuts() {
-    const section = document.getElementById('kims-collections');
-    const grid = document.getElementById('kims-collections-grid');
-    const categories = kimsAvailableCategories();
-    const collections = [
-      {name:'STREETWEAR', image:'coleccion-streetwear.webp', terms:['STREETWEAR']},
-      {name:'ANIME', image:'coleccion-anime.webp', terms:['ANIME']},
-      {name:'MUJER', image:'coleccion-mujer.webp', terms:['MUJER','DAMA']},
-      {name:'MOTOS', image:'coleccion-motos.webp', terms:['MOTO','BIKER']},
-      {name:'AUTOS', image:'coleccion-autos.webp', terms:['AUTO','CARRO']},
-      {name:'SCRUNCHIES', image:'coleccion-scrunchies.webp', terms:['SCRUNCH']}
-    ];
-    grid.replaceChildren();
-    collections.forEach(item => {
-      const category = categories.find(cat => item.terms.some(term => cat.includes(term)));
-      if (!category) return;
-      const products=allProducts.filter(p=>p.categoria===category&&kimsMatchesAudience(p));
-      if(!products.length)return;
-      const button = document.createElement('a');
-      button.href = kimsLink(category,null,null,null,null,currentAudience||'TODOS');
-      button.style.textDecoration = 'none';
-      button.className = 'kims-collection-card';
-      button.setAttribute('aria-label','Ver colección '+item.name+' ('+products.length+' '+(products.length===1?'producto':'productos')+')');
-      const label = document.createElement('span');
-      label.className='kims-collection-title';
-      label.textContent = item.name;
-      button.append(label);
-      button.addEventListener('click', (event) => {
-        if(event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-        event.preventDefault();
-        document.getElementById('search-input').value = '';
-        setCategory(category);
-      });
-      grid.appendChild(button);
-    });
-    const orderView = document.getElementById('order-view-container');
-    section.hidden = !grid.children.length || !!kimsFocusedProduct || currentCategory !== 'TODOS' || !!document.getElementById('search-input').value.trim() || (orderView && orderView.classList.contains('show'));
-    kimsSyncHomeMode();
-  }
-
   function kimsIsHomeMode(){
     return !currentAudience&&currentCategory==='TODOS'&&!kimsFocusedProduct&&!document.getElementById('search-input').value.trim();
   }
@@ -2520,7 +2442,7 @@ function kimsCatalogPrices(cols,cat){return Object.fromEntries(['XS','S','M','L'
     const url=kimsLink(p.categoria,p,'',variant.color,null,a,selectedCut);
     const named=p.variants.filter(v=>v.color&&!/^(ÚNICO|HTTPS?)$/i.test(v.color));
     const variety=named.length>1?named.length+' colores':named.length===1?named[0].color:'';
-    const name=escapeHtml(p.nombre);
+    const name=escapeHtml(String(p.nombre).replace(/,\s*(?=[A-Za-zÁÉÍÓÚÜÑáéíóúüñ])/g, ', '));
     return `<a class="kims-shop-card" href="${escapeHtml(url)}" onclick="return kimsOpenShopCard(event,${p.id},${fromCart})">
       <img class="kims-shop-photo" src="${escapeHtml(kimsDisplayImage(variant.url))}" data-original="${escapeHtml(variant.url)}" alt="${name}" width="320" height="320" loading="lazy" decoding="async" onerror="kimsImageFallback(this)">
       <div class="kims-shop-body"><h3 class="kims-shop-name">${name}</h3>
@@ -2840,7 +2762,7 @@ function kimsCatalogPrices(cols,cat){return Object.fromEntries(['XS','S','M','L'
     const choices=[new Option('Todos','')];
     choices[0].disabled=true;
     for(const a of kimsAudienceOptions){
-      const label=a==='TODOS'?'Ver todo':a.charAt(0)+a.slice(1).toLowerCase();
+      const label=a==='TODOS'?'Todos':a.charAt(0)+a.slice(1).toLowerCase();
       const option=new Option(label,a);
       option.disabled=kimsCatalogReady&&a!=='TODOS'&&!allProducts.some(p=>kimsMatchesAudience(p,a));
       choices.push(option);
@@ -2848,7 +2770,7 @@ function kimsCatalogPrices(cols,cat){return Object.fromEntries(['XS','S','M','L'
     audience.replaceChildren(...choices);
     audience.value=currentAudience;
     audience.disabled=!kimsCatalogReady;
-    audience.dataset.active=String(!!currentAudience);
+    audience.dataset.active=String(!!currentAudience&&currentAudience!=='TODOS');
     const categories=[new Option('Todas','TODOS'),...kimsAvailableCategories().filter(c=>c!=='TODOS').map(c=>new Option(c.charAt(0)+c.slice(1).toLowerCase(),c))];
     category.replaceChildren(...categories);
     category.value=currentCategory;
@@ -2979,7 +2901,7 @@ function kimsCatalogPrices(cols,cat){return Object.fromEntries(['XS','S','M','L'
     });
     currentPage=1;
     kimsRenderFilterBar();
-    renderCollectionShortcuts();
+    kimsSyncHomeMode();
     renderProducts();
   }
 
@@ -3302,9 +3224,6 @@ function kimsMinPrice(p){
     kimsRenderCartSuggestions();
     catalogContainer.style.display = 'none';
     document.querySelector('.kims-footer').hidden = true;
-    // Las portadas son para explorar productos, no para la vista del pedido.
-    const collectionsSection = document.getElementById('kims-collections');
-    if (collectionsSection) collectionsSection.hidden = true;
     orderView.classList.add('show');
     viewport.classList.add('kims-order-mode');
     if(!alreadyOpen) window.scrollTo({ top: 0, behavior: 'auto' });
@@ -3341,8 +3260,8 @@ function kimsMinPrice(p){
     viewport.classList.remove('kims-order-mode');
     catalogContainer.style.display = 'block';
     document.querySelector('.kims-footer').hidden = false;
-    // Al volver a comprar, recuperar las portadas y el filtro sin volver a cargar el catálogo.
-    if(kimsCatalogReady)renderCollectionShortcuts();
+    // Recuperar el modo de navegación al regresar del pedido.
+    if(kimsCatalogReady)kimsSyncHomeMode();
     if(wasOpen) {
       const restoreTop = kimsCatalogScrollBeforeOrder;
       requestAnimationFrame(()=>{
