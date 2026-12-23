@@ -863,6 +863,7 @@
 @media(max-width:600px){.kims-choice-grid button{min-height:44px;font-size:13px}.kims-choice-grid[data-size="true"]{grid-template-columns:repeat(4,minmax(0,1fr));}}
 
 /* KIMS: navegación por público y categorías dependientes. */
+#kims-mobile-filters{display:none}
 #top-panel .kims-audience-heading{color:#bbb;font-size:.76rem;font-weight:700;margin:0 2px 1px}
 #audience-bar{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
 #audience-bar .audience-btn{min-width:0;min-height:40px;border:1px solid #454545;border-radius:9px;background:#222;color:#eee;font-weight:800;font-size:clamp(.73rem,1.5vw,.85rem);cursor:pointer;padding:7px 3px}
@@ -883,10 +884,23 @@
 .product-card[data-audience-preset="true"] [id^="publico-"][id$="-premium"],
 .product-card[data-audience-preset="true"] [id^="corte-"][id$="-premium"]{display:none}
 @media(max-width:600px){
- #audience-bar{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
- #audience-bar .audience-btn{min-height:42px}
- #filter-bar .filter-btn{min-height:36px;padding:5px 9px}
- #filter-bar{max-height:84px}
+ /* Solo dos filas de navegación en celulares: búsqueda y filtros. */
+ #top-panel{padding:7px 10px 8px;gap:6px;box-shadow:0 3px 9px #0008}
+ #top-panel #search-input{min-height:40px;font-size:16px;padding:7px 12px}
+ #top-panel .kims-audience-heading,#top-panel #audience-bar,#top-panel #filter-bar{display:none!important}
+ #kims-mobile-filters{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.22fr);gap:7px}
+ #kims-mobile-filters label{display:flex;flex-direction:column;gap:3px;min-width:0;color:#bcbcbc;font-size:11px;font-weight:700}
+ #kims-mobile-filters select{box-sizing:border-box;width:100%;min-width:0;min-height:44px;border:1px solid #555;border-radius:8px;background:#202020;color:#fff;padding:5px 5px 5px 9px;font:600 16px/1.2 system-ui,sans-serif;color-scheme:dark}
+ #kims-mobile-filters select[data-active="true"]{border-color:#ccff00;color:#ccff00}
+ #kims-mobile-filters select:disabled{opacity:.5;cursor:not-allowed}
+ #kims-mobile-filters select:focus-visible{outline:2px solid #ccff00;outline-offset:2px}
+ #kims-mobile-filters option{background:#202020;color:#fff}
+ /* Ficha independiente: devuelve todo el espacio a la prenda. */
+ .app-viewport.kims-product-mode #welcome-banner,
+ .app-viewport.kims-product-mode .trust-strip,
+ .app-viewport.kims-product-mode #shipping-banner,
+ .app-viewport.kims-product-mode #top-panel,
+ .app-viewport.kims-product-mode #kims-collections{display:none!important}
  #kims-collections .kims-collection-card{flex-basis:112px}
  #kims-collections .kims-collection-card img{height:82px}
 }
@@ -1167,7 +1181,7 @@
 .kims-related h2{font-size:1.12rem;margin:0 0 12px;color:#eee}
 .kims-related-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 .kims-related-card{display:flex;flex-direction:column;gap:6px;min-width:0;overflow:hidden;border:1px solid #333;border-radius:8px;background:#181818;padding:7px;color:#eee;text-decoration:none}
-.kims-related-card img{width:100%;aspect-ratio:1;object-fit:contain;background:#252525;border-radius:5px}
+.kims-related-card img{display:block;width:100%;height:auto;aspect-ratio:1;object-fit:contain;background:#252525;border-radius:5px}
 .kims-related-card strong{font-size:.83rem;line-height:1.25;overflow-wrap:anywhere}
 .kims-related-card .kims-related-price{font-size:.8rem;font-weight:750;color:#ccff00}
 .kims-related-card:hover{border-color:#ccff00}
@@ -1244,6 +1258,14 @@
       oninput="applyFilters()"
     >
 
+    <div id="kims-mobile-filters">
+      <label for="kims-mobile-audience">¿Para quién?
+        <select id="kims-mobile-audience" aria-label="¿Para quién estás comprando?" onchange="kimsSetAudience(this.value)" disabled><option value="">Elige público</option></select>
+      </label>
+      <label for="kims-mobile-category">Colección
+        <select id="kims-mobile-category" aria-label="Colección de productos" onchange="setCategory(this.value)" disabled><option value="">Elige público</option></select>
+      </label>
+    </div>
     <div class="kims-audience-heading">¿Para quién estás comprando?</div>
     <div id="audience-bar" role="group" aria-label="¿Para quién estás comprando?">
       <button type="button" class="audience-btn" data-audience="HOMBRE" aria-pressed="false" onclick="kimsSetAudience('HOMBRE')">HOMBRE</button>
@@ -1595,17 +1617,36 @@
   }
 
   // Enlaces para compartir sin datos de cliente, carrito ni cupones.
+  // La clave del producto ya incluye su colección. "TODOS" es el valor
+  // predeterminado al abrir una ficha, por lo que ambos parámetros sobran.
+  function kimsCompactShareURL(url){
+    const u=new URL(url);
+    u.searchParams.delete('coleccion');
+    if(u.searchParams.get('publico')==='todos')u.searchParams.delete('publico');
+    return u.href;
+  }
   function kimsShareURL(p) {
     if(isScrunchie(p)){
       const pack=selectedPack(p.id);
       const colors=Array.from(document.querySelectorAll('#scrunchies-colors-'+p.id+' select'),el=>el.value).filter(Boolean);
       const color=colors.length && colors.every(c=>c===colors[0]) ? colors[0] : '';
-      return kimsLink(p.categoria,p,'',color,pack,currentAudience,'');
+      return kimsCompactShareURL(kimsLink(p.categoria,p,'',color,pack,currentAudience,''));
     }
     const cut=document.getElementById('corte-'+p.id)?.value||'';
     const size=document.getElementById('size-'+p.id)?.value||'';
     const color=document.getElementById('selected-color-'+p.id)?.value||'';
-    return kimsLink(p.categoria,p,size,color,null,currentAudience,cut);
+    return kimsCompactShareURL(kimsLink(p.categoria,p,size,color,null,currentAudience,cut));
+  }
+  function kimsShareSelection(p){
+    if(isScrunchie(p)){
+      const pack=selectedPack(p.id);
+      const colors=Array.from(document.querySelectorAll('#scrunchies-colors-'+p.id+' select'),el=>el.value).filter(Boolean);
+      return ['Pack: '+pack+(pack===1?' unidad':' unidades'),colors.length?'Color(es): '+colors.join(', '):''].filter(Boolean).join(' · ');
+    }
+    const cut=document.getElementById('corte-'+p.id)?.value||'';
+    const size=document.getElementById('size-'+p.id)?.value||'';
+    const color=document.getElementById('selected-color-'+p.id)?.value||'';
+    return [cut?'Corte: '+cut:'',size?'Talla: '+size:'',color?'Color: '+color:''].filter(Boolean).join(' · ');
   }
   function kimsOpenShare(id) {
     const p=allProducts.find(x=>x.id===id);
@@ -1618,7 +1659,7 @@
     }
     document.getElementById('kims-share-name').textContent=p.nombre;
     document.getElementById('kims-share-url').value=url;
-    document.getElementById('kims-share-whatsapp').href='https://api.whatsapp.com/send?text='+encodeURIComponent('Mira este diseño de KIM’S ROPA: '+p.nombre+'\n'+url);
+    document.getElementById('kims-share-whatsapp').href='https://api.whatsapp.com/send?text='+encodeURIComponent(['KIM’S ROPA | '+p.nombre,kimsShareSelection(p),'','Ver producto:',url].filter((line,i)=>line||i===2).join('\n'));
     document.getElementById('kims-share-feedback').textContent='';
     if(!dialog.open)dialog.showModal();
   }
@@ -1639,9 +1680,7 @@
   function kimsConsultSize(id){
     const p=allProducts.find(x=>x.id===id);
     if(!p)return;
-    const cut=document.getElementById('corte-'+id)?.value||'';
-    const size=document.getElementById('size-'+id)?.value||'';
-    const txt='Hola, quisiera consultar las medidas en centímetros de '+p.nombre+(cut?' para '+cut:'')+(size?', talla '+size:'')+'. '+kimsShareURL(p);
+    const txt=['Hola, quisiera consultar las medidas en centímetros de este producto:',p.nombre,kimsShareSelection(p),'','Enlace del producto:',kimsShareURL(p)].filter((line,i)=>line||i===3).join('\n');
     window.open('https://wa.me/'+MY_WHATSAPP_NUMBER+'?text='+encodeURIComponent(txt),'_blank','noopener,noreferrer');
   }
   function kimsSizeGuide(p){
@@ -1992,6 +2031,7 @@ function kimsCatalogPrices(cols,cat){return Object.fromEntries(['XS','S','M','L'
     const paginationContainer = document.getElementById('pagination-controls');
     grid.innerHTML = '';
     grid.classList.toggle('kims-single',!!kimsFocusedProduct);
+    document.querySelector('.app-viewport').classList.toggle('kims-product-mode',!!kimsFocusedProduct);
     document.getElementById('kims-related').hidden=true;
     document.getElementById('kims-related-grid').innerHTML='';
     document.getElementById('kims-product-back').hidden = !kimsFocusedProduct;
@@ -2180,7 +2220,32 @@ function kimsCatalogPrices(cols,cat){return Object.fromEntries(['XS','S','M','L'
   function kimsAvailableCategories(){
     return [...new Set(allProducts.filter(p=>kimsMatchesAudience(p)).map(p=>p.categoria))];
   }
+  function kimsSyncMobileFilters(){
+    const audience=document.getElementById('kims-mobile-audience');
+    const category=document.getElementById('kims-mobile-category');
+    if(!audience||!category)return;
+    const choices=[new Option('Elige público','')];
+    choices[0].disabled=true;
+    for(const a of kimsAudienceOptions){
+      const label=a==='TODOS'?'Ver todo':a.charAt(0)+a.slice(1).toLowerCase();
+      const option=new Option(label,a);
+      option.disabled=kimsCatalogReady&&a!=='TODOS'&&!allProducts.some(p=>kimsMatchesAudience(p,a));
+      choices.push(option);
+    }
+    audience.replaceChildren(...choices);
+    audience.value=currentAudience;
+    audience.disabled=!kimsCatalogReady;
+    audience.dataset.active=String(!!currentAudience);
+    const categories=currentAudience
+      ? [new Option('Todas','TODOS'),...kimsAvailableCategories().filter(c=>c!=='TODOS').map(c=>new Option(c.charAt(0)+c.slice(1).toLowerCase(),c))]
+      : [new Option('Elige público','')];
+    category.replaceChildren(...categories);
+    category.value=currentAudience?currentCategory:'';
+    category.disabled=!kimsCatalogReady||!currentAudience;
+    category.dataset.active=String(!!currentAudience&&currentCategory!=='TODOS');
+  }
   function kimsRenderFilterBar(){
+    kimsSyncMobileFilters();
     const audienceBar=document.getElementById('audience-bar');
     audienceBar.querySelectorAll('button').forEach(b=>{
       const a=b.dataset.audience,active=a===currentAudience;
