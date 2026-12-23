@@ -1127,6 +1127,76 @@
   .kims-order-mode .order-item-actions .qty-btn{width:34px;}
   .kims-order-mode .bottom-floating-cart{padding-left:10px;padding-right:10px;}
 }
+
+/* KIMS: ficha individual y acciones comerciales. No afecta al carrito. */
+.kims-product-actions{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.kims-product-actions .kims-detail-link,.kims-product-actions .kims-share-btn{
+  flex:1;min-width:0;display:flex;justify-content:center;align-items:center;
+  min-height:40px;padding:6px 8px;border:1px solid #484848;border-radius:7px;
+  background:#202020;color:#eee;font:650 .76rem/1.25 system-ui,sans-serif;
+  text-decoration:none;text-align:center;cursor:pointer
+}
+.kims-product-actions a:hover,.kims-product-actions button:hover{border-color:#ccff00;color:#ccff00}
+.kims-card-media,.kims-card-details{min-width:0}
+.kims-single .product-card{gap:12px;text-align:left;padding:14px}
+.catalog-grid.kims-single{grid-template-columns:minmax(0,920px)}
+.kims-single .product-gallery{height:clamp(270px,91vw,450px);border:1px solid #343434;border-radius:10px}
+.kims-single .product-gallery img{object-fit:contain;background:#181818}
+.kims-single .color-swatches-container{align-items:flex-start}
+.kims-single .color-swatches{flex-wrap:wrap;gap:10px}
+.kims-single .color-dot{width:30px;height:30px}
+.kims-single .kims-card-details h3{font-size:clamp(1.22rem,4vw,1.65rem)!important;line-height:1.18;margin:0 0 6px!important}
+.kims-single .kims-card-details p.kims-card-description{font-size:.88rem!important;line-height:1.4;margin:0 0 12px!important}
+.kims-single .selector-group{padding:12px;background:#111}
+.kims-single .price-tag{font-size:1.42rem}
+.kims-single .add-btn{min-height:48px;font-size:.9rem}
+.kims-single .kims-product-actions{margin-top:0}
+.kims-single .kims-product-actions .kims-share-btn{min-height:44px}
+.kims-gallery-hint{font-size:.74rem;color:#aaa;margin:0 0 10px;text-align:center}
+.kims-size-guide{margin:8px 0 0;border:1px solid #414141;border-radius:8px;background:#181818;color:#ddd;font-size:.83rem;line-height:1.5}
+.kims-size-guide summary{padding:10px;cursor:pointer;color:#ccff00;font-weight:750;min-height:40px}
+.kims-size-guide-content{padding:0 10px 10px}
+.kims-size-guide-content p{margin:0 0 8px}
+.kims-size-guide-content ul{padding-left:18px;margin:0 0 8px}
+.kims-size-list{display:grid;gap:7px;margin:10px 0}
+.kims-size-list div{display:flex;flex-wrap:wrap;gap:4px 8px;border-bottom:1px solid #343434;padding-bottom:6px}
+.kims-size-list strong{min-width:70px;color:#fff}
+.kims-guide-consult{display:block;width:100%;padding:9px 10px;background:#222;color:#ccff00;border:1px solid #555;border-radius:6px;font:650 .82rem/1.3 system-ui,sans-serif;cursor:pointer;text-align:center}
+.kims-related{width:100%;max-width:920px;margin:20px auto 0;padding:15px 0 5px;border-top:1px solid #333}
+.kims-related[hidden]{display:none!important}
+.kims-related h2{font-size:1.12rem;margin:0 0 12px;color:#eee}
+.kims-related-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.kims-related-card{display:flex;flex-direction:column;gap:6px;min-width:0;overflow:hidden;border:1px solid #333;border-radius:8px;background:#181818;padding:7px;color:#eee;text-decoration:none}
+.kims-related-card img{width:100%;aspect-ratio:1;object-fit:contain;background:#252525;border-radius:5px}
+.kims-related-card strong{font-size:.83rem;line-height:1.25;overflow-wrap:anywhere}
+.kims-related-card .kims-related-price{font-size:.8rem;font-weight:750;color:#ccff00}
+.kims-related-card:hover{border-color:#ccff00}
+.kims-related-card:focus-visible,.kims-product-actions :focus-visible,.kims-guide-consult:focus-visible{outline:2px solid #ccff00;outline-offset:2px}
+#kims-share-dialog{width:min(92vw,420px);padding:20px;background:#181818;color:#fff;border:1px solid #454545;border-radius:12px;max-height:85vh;overflow:auto}
+#kims-share-dialog::backdrop{background:#000b}
+#kims-share-dialog h2{font-size:1.15rem;margin:0 0 8px;color:#ccff00}
+#kims-share-name{font-size:.9rem;color:#ddd;margin:0 0 12px;overflow-wrap:anywhere}
+#kims-share-url{display:block;width:100%;min-width:0;border:1px solid #555;background:#0f0f0f;border-radius:6px;padding:10px;color:#eee;font-size:16px;margin:0 0 10px}
+#kims-share-dialog .kims-share-options{display:grid;gap:8px}
+#kims-share-dialog .kims-share-options a,#kims-share-dialog .kims-share-options button{min-height:44px;padding:11px;border:1px solid #555;border-radius:7px;background:#252525;color:#fff;text-align:center;text-decoration:none;font:700 .85rem/1.25 system-ui,sans-serif;cursor:pointer}
+#kims-share-dialog .kims-share-options a{background:#ccff00;color:#111;border-color:#ccff00}
+#kims-share-dialog #kims-share-feedback{font-size:.78rem;color:#ccff00;margin:8px 0 0}
+#kims-share-dialog #kims-share-feedback:empty{display:none}
+@media(min-width:760px){
+ .kims-single .product-card{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);grid-template-rows:auto auto auto;column-gap:20px;align-items:start;padding:20px}
+ .kims-single .kims-card-main{display:contents}
+ .kims-single .kims-card-media{grid-column:1;grid-row:1/4}
+ .kims-single .kims-card-details{grid-column:2;grid-row:1}
+ .kims-single .add-btn{grid-column:2;grid-row:2}
+ .kims-single .kims-product-actions{grid-column:2;grid-row:3}
+ .kims-single .product-gallery{height:clamp(300px,42vw,500px)}
+}
+@media(max-width:620px){
+ .kims-related-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .kims-single .product-card{padding:10px}
+ .kims-product-actions{gap:4px}
+ .kims-product-actions .kims-detail-link,.kims-product-actions .kims-share-btn{font-size:.7rem;padding:7px 3px}
+}
 </style></head>
 
 <body>
@@ -1204,6 +1274,10 @@
       <span class="page-info" id="page-info">Página 1 de 1</span>
       <button class="page-btn" id="next-page-btn" onclick="changePage(1)">Siguiente →</button>
     </div>
+    <section id="kims-related" class="kims-related" aria-labelledby="kims-related-title" hidden>
+      <h2 id="kims-related-title">Más diseños de esta colección</h2>
+      <div id="kims-related-grid" class="kims-related-grid"></div>
+    </section>
   </div>
 
 <footer class="kims-footer" aria-label="Información de la tienda"><h2>Compra con confianza</h2><div class="kims-footer-grid"><section><h3>Envíos y entregas</h3><p>Recojo gratuito previa coordinación. Puntos céntricos de Piura: S/5; gratis desde S/100 después de descuentos. Domicilio: tarifa según ubicación. Shalom: flete pagado por el cliente en destino.</p><a href="envios.html">Ver política de envíos</a></section><section><h3>Atención al cliente</h3><p><a href="devoluciones.html">Cambios y devoluciones</a></p><a href="https://wa.me/51968495402" target="_blank" rel="noopener noreferrer">Consultar por WhatsApp</a></section><section><h3>Síguenos</h3><div class="kims-social"><a href="https://www.facebook.com/profile.php?id=61596829562364" target="_blank" rel="noopener noreferrer">ⓕ Facebook</a><a href="https://www.instagram.com/kims_ropa/" target="_blank" rel="noopener noreferrer">◎ Instagram</a><a href="https://wa.me/51968495402" target="_blank" rel="noopener noreferrer">◉ WhatsApp</a></div></section></div><small>© 2026 KIM’S ROPA</small></footer>
@@ -1257,6 +1331,19 @@
   <p>Detectamos artículos guardados de tu sesión anterior para que no pierdas nada de lo que ibas a comprar.</p>
   <button type="button" class="action-btn-main btn-checkout" onclick="dismissRestoreBanner()">CONSERVAR Y VER CARRITO</button>
 </div>
+
+<!-- Compartir un producto: sin datos personales ni información del pedido. -->
+<dialog id="kims-share-dialog" aria-labelledby="kims-share-title" onkeydown="if(event.key==='Escape')event.stopPropagation()">
+  <h2 id="kims-share-title">Compartir producto</h2>
+  <p id="kims-share-name"></p>
+  <input id="kims-share-url" type="url" aria-label="Enlace directo del producto" readonly>
+  <div class="kims-share-options">
+    <a id="kims-share-whatsapp" href="#" target="_blank" rel="noopener noreferrer">Compartir por WhatsApp</a>
+    <button type="button" onclick="kimsCopyProductLink()">Copiar enlace</button>
+    <button type="button" onclick="document.getElementById('kims-share-dialog').close()">Cerrar</button>
+  </div>
+  <p id="kims-share-feedback" role="status" aria-live="polite"></p>
+</dialog>
 
 <!-- VENTANA FLOTANTE PARA DATOS DEL CLIENTE -->
 <div id="checkout-modal">
@@ -1501,9 +1588,124 @@
     const color = pack ? document.querySelector('#scrunchies-colors-'+p.id+' select')?.value : document.getElementById('selected-color-'+p.id)?.value;
     const size = pack ? null : document.getElementById('size-'+p.id)?.value;
     history.replaceState(null,'',kimsLink(p.categoria,p,size,color,pack,currentAudience,pack ? '' : document.getElementById('corte-'+p.id)?.value));
+    kimsRenderRelated(p);
   }
   function kimsExitProduct() {
     setCategory(currentCategory);
+  }
+
+  // Enlaces para compartir sin datos de cliente, carrito ni cupones.
+  function kimsShareURL(p) {
+    if(isScrunchie(p)){
+      const pack=selectedPack(p.id);
+      const colors=Array.from(document.querySelectorAll('#scrunchies-colors-'+p.id+' select'),el=>el.value).filter(Boolean);
+      const color=colors.length && colors.every(c=>c===colors[0]) ? colors[0] : '';
+      return kimsLink(p.categoria,p,'',color,pack,currentAudience,'');
+    }
+    const cut=document.getElementById('corte-'+p.id)?.value||'';
+    const size=document.getElementById('size-'+p.id)?.value||'';
+    const color=document.getElementById('selected-color-'+p.id)?.value||'';
+    return kimsLink(p.categoria,p,size,color,null,currentAudience,cut);
+  }
+  function kimsOpenShare(id) {
+    const p=allProducts.find(x=>x.id===id);
+    if(!p)return;
+    const url=kimsShareURL(p);
+    const dialog=document.getElementById('kims-share-dialog');
+    if(!dialog || typeof dialog.showModal!=='function'){
+      window.prompt('Copia el enlace del producto:',url);
+      return;
+    }
+    document.getElementById('kims-share-name').textContent=p.nombre;
+    document.getElementById('kims-share-url').value=url;
+    document.getElementById('kims-share-whatsapp').href='https://api.whatsapp.com/send?text='+encodeURIComponent('Mira este diseño de KIM’S ROPA: '+p.nombre+'\n'+url);
+    document.getElementById('kims-share-feedback').textContent='';
+    if(!dialog.open)dialog.showModal();
+  }
+  async function kimsCopyProductLink(){
+    const input=document.getElementById('kims-share-url');
+    const feedback=document.getElementById('kims-share-feedback');
+    let copied=false;
+    try{
+      if(navigator.clipboard && navigator.clipboard.writeText){
+        await navigator.clipboard.writeText(input.value);copied=true;
+      }
+    }catch(_){}
+    if(!copied){
+      try{input.focus();input.select();input.setSelectionRange(0,input.value.length);copied=document.execCommand('copy');}catch(_){}
+    }
+    feedback.textContent=copied?'¡Enlace copiado!':'Selecciona y copia el enlace manualmente.';
+  }
+  function kimsConsultSize(id){
+    const p=allProducts.find(x=>x.id===id);
+    if(!p)return;
+    const cut=document.getElementById('corte-'+id)?.value||'';
+    const size=document.getElementById('size-'+id)?.value||'';
+    const txt='Hola, quisiera consultar las medidas en centímetros de '+p.nombre+(cut?' para '+cut:'')+(size?', talla '+size:'')+'. '+kimsShareURL(p);
+    window.open('https://wa.me/'+MY_WHATSAPP_NUMBER+'?text='+encodeURIComponent(txt),'_blank','noopener,noreferrer');
+  }
+  function kimsSizeGuide(p){
+    if(isScrunchie(p))return '';
+    const rows=kimsCardCuts(p).map(c=>{
+      const sizes=kimsTallasCorte(c).filter(t=>Number(p.prices[t])>0);
+      return sizes.length?'<div><strong>'+escapeHtml(c)+'</strong><span>'+escapeHtml(sizes.join(' · '))+'</span></div>':'';
+    }).join('');
+    if(!rows)return '';
+    return `<details class="kims-size-guide">
+      <summary>Guía de tallas</summary>
+      <div class="kims-size-guide-content">
+        <p>Mide un polo que te quede bien sobre una superficie plana, sin estirarlo.</p>
+        <ul><li><strong>Ancho:</strong> de axila a axila.</li><li><strong>Largo:</strong> desde el punto alto del hombro hasta el borde inferior.</li></ul>
+        <p><strong>Tallas disponibles de este diseño</strong></p>
+        <div class="kims-size-list">${rows}</div>
+        <p>Consulta con nosotros las medidas reales en centímetros antes de elegir tu talla.</p>
+        <button type="button" class="kims-guide-consult" onclick="kimsConsultSize(${p.id})">Consultar medidas por WhatsApp</button>
+      </div>
+    </details>`;
+  }
+  function kimsRelatedAudience(p){
+    const cut=isScrunchie(p)?'':document.getElementById('corte-'+p.id)?.value||'';
+    if(kimsIsCutAudience(cut))return cut;
+    return currentAudience||'TODOS';
+  }
+  function kimsRelatedPrice(p,a){
+    if(isScrunchie(p))return Number(SCRUNCHIES_PACKS[1])||0;
+    const values=kimsAvailableCuts(p).filter(c=>!kimsIsCutAudience(a)||c===a)
+      .flatMap(c=>kimsTallasCorte(c)).map(t=>Number(p.prices[t])).filter(v=>v>0);
+    return values.length?Math.min(...values):0;
+  }
+  function kimsRelatedProducts(p,a){
+    const position=allProducts.findIndex(x=>x.id===p.id);
+    const ordered=position<0?allProducts:allProducts.slice(position+1).concat(allProducts.slice(0,position));
+    return ordered.filter(x=>x.id!==p.id&&x.categoria===p.categoria&&kimsProductKey(x)!==kimsProductKey(p)&&kimsMatchesAudience(x,a)&&kimsRelatedPrice(x,a)>0&&x.variants.length).slice(0,4);
+  }
+  function kimsRenderRelated(p){
+    const section=document.getElementById('kims-related');
+    const grid=document.getElementById('kims-related-grid');
+    if(!section||!grid)return;
+    const a=kimsRelatedAudience(p);
+    const key=String(p.id)+'|'+a;
+    if(!section.hidden&&section.dataset.key===key)return;
+    const related=kimsRelatedProducts(p,a);
+    grid.innerHTML=related.map(x=>{
+      const variant=x.variants[0];
+      const url=kimsLink(x.categoria,x,'','',null,a,kimsIsCutAudience(a)&&!isScrunchie(x)?a:'');
+      const name=escapeHtml(x.nombre);
+      return `<a class="kims-related-card" href="${escapeHtml(url)}" onclick="return kimsFollowRelated(event,${x.id})">
+          <img src="${escapeHtml(kimsDisplayImage(variant.url))}" data-original="${escapeHtml(variant.url)}" alt="${name}" width="240" height="240" loading="lazy" decoding="async" onerror="kimsImageFallback(this)">
+          <strong>${name}</strong><span class="kims-related-price">Desde S/ ${kimsRelatedPrice(x,a).toFixed(2)}</span>
+        </a>`;
+    }).join('');
+    section.dataset.key=key;
+    section.hidden=!related.length;
+  }
+  function kimsFollowRelated(event,id){
+    if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return true;
+    const p=allProducts.find(x=>x.id===id);
+    if(!p)return true;
+    event.preventDefault();
+    kimsShowProduct(p,new URL(event.currentTarget.href).searchParams);
+    return false;
   }
   function showToast(message) {
     const toast = document.createElement('div');
@@ -1790,6 +1992,8 @@ function kimsCatalogPrices(cols,cat){return Object.fromEntries(['XS','S','M','L'
     const paginationContainer = document.getElementById('pagination-controls');
     grid.innerHTML = '';
     grid.classList.toggle('kims-single',!!kimsFocusedProduct);
+    document.getElementById('kims-related').hidden=true;
+    document.getElementById('kims-related-grid').innerHTML='';
     document.getElementById('kims-product-back').hidden = !kimsFocusedProduct;
     const results=document.getElementById('kims-results');
     results.hidden=!!kimsFocusedProduct;
@@ -1825,7 +2029,8 @@ function kimsCatalogPrices(cols,cat){return Object.fromEntries(['XS','S','M','L'
       card.innerHTML = `
         <!-- No anunciar escasez sin datos de inventario reales -->
 
-        <div>
+        <div class="kims-card-main">
+          <div class="kims-card-media">
           <div class="product-gallery" id="gallery-${p.id}">
             ${p.variants.map((v, idx) => `
               <img 
@@ -1853,10 +2058,12 @@ function kimsCatalogPrices(cols,cat){return Object.fromEntries(['XS','S','M','L'
             </div>
           </div>
 
+          ${kimsFocusedProduct && p.variants.length>1 ? '<p class="kims-gallery-hint">Selecciona un color para ver su foto.</p>' : ''}
           <input type="hidden" id="selected-color-${p.id}" value="${initialColor}">
-
+          </div>
+          <div class="kims-card-details">
           <h3 style="margin: 0 0 4px 0; font-size: 1rem; color: #fff; text-transform: uppercase;"><a href="${escapeHtml(kimsLink(p.categoria,p))}" style="color:inherit;text-decoration:none;">${escapeHtml(p.nombre)}</a></h3>
-          <p style="color: #aaa; font-size: 0.75rem; margin-bottom: 8px; font-style: italic;">${p.caracteristicas}</p>
+          <p class="kims-card-description" style="color: #aaa; font-size: 0.75rem; margin-bottom: 8px; font-style: italic;">${escapeHtml(p.caracteristicas)}</p>
 
           <div class="selector-group">
             ${isScrunchie(p) ? `<label>Elige tu promoción:</label>
@@ -1880,15 +2087,21 @@ function kimsCatalogPrices(cols,cat){return Object.fromEntries(['XS','S','M','L'
               <button class="qty-btn" type="button" onclick="changeQty(${p.id}, 1)">+</button>
             </div>
           </div>
+          ${kimsFocusedProduct ? kimsSizeGuide(p) : ''}
+          </div>
         </div>
 
         <button class="add-btn" type="button" id="btn-add-${p.id}" onclick="addToCart(${p.id})">AÑADIR AL CARRITO</button>
+        <div class="kims-product-actions">
+          ${!kimsFocusedProduct ? `<a class="kims-detail-link" href="${escapeHtml(kimsLink(p.categoria,p))}">Ver detalle</a>` : ''}
+          <button class="kims-share-btn" type="button" onclick="kimsOpenShare(${p.id})">Compartir</button>
+        </div>
       `;
       const seen = () => { if(card.dataset.kimsViewed) return; card.dataset.kimsViewed='1'; kimsView(p); };
       card.addEventListener('click', event => { if(event.target.closest('button,select,.color-dot,img,a')) seen(); }, true);
       card.addEventListener('change', () => {seen(); kimsSyncProductLink(p);});
       const productLink = card.querySelector('h3 a');
-      productLink.addEventListener('click', event => {
+      const openDetail = event => {
         if(event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
         event.preventDefault();
         const q = new URLSearchParams();
@@ -1897,7 +2110,10 @@ function kimsCatalogPrices(cols,cat){return Object.fromEntries(['XS','S','M','L'
         q.set('color',document.getElementById('selected-color-'+p.id).value);
         if(isScrunchie(p)) q.set('pack',selectedPack(p.id));
         if(kimsFocusedProduct!==p) kimsShowProduct(p,q);
-      });
+      };
+      productLink.addEventListener('click',openDetail);
+      const detailLink=card.querySelector('.kims-detail-link');
+      if(detailLink) detailLink.addEventListener('click',openDetail);
       grid.appendChild(card);
       if (isScrunchie(p)) renderScrunchieColors(p.id); else {const g=document.getElementById("publico-"+p.id);if(g.options.length===2){g.selectedIndex=1;kimsCambiarPublico(p.id);}else {document.getElementById("size-"+p.id).replaceChildren(new Option("Selecciona talla",""));updateCardPrice(p.id);}}
     });
@@ -2635,8 +2851,8 @@ function kimsMinPrice(p){
       text += "\nENTREGA CÉNTRICA: " + (deliveryFee === 0 ? "GRATIS" : "S/ 5.00") + "\n\n";
       text += "-----------------------------------\n*TOTAL A PAGAR: S/ " + (netDelivery + deliveryFee).toFixed(2) + "*\n-----------------------------------\n\n";
       text += "*PUNTO DE ENCUENTRO SOLICITADO:* " + locationDetail + "\n";
-if (address) text += "REFERENCIA ADICIONAL: " + address + "\n";
-text += "Lugar exacto y horario por confirmar por WhatsApp.\n\n";
+      if (address) text += "REFERENCIA ADICIONAL: " + address + "\n";
+      text += "Lugar exacto y horario por confirmar por WhatsApp.\n\n";
     } else {
       text += "\nENTREGA: " + kimsDeliveryInfo(delivery, netDelivery) + "\n\n";
       const totalLabel = delivery === 'A domicilio' ? 'SUBTOTAL DE PRODUCTOS (delivery por coordinar)' : 'TOTAL A PAGAR A KIM’S ROPA';
