@@ -1399,28 +1399,29 @@ html:has(#kims-quick-dialog[open]){overflow:hidden}
 .kims-suggestion-benefit{display:block;color:#caff54;font-size:.64rem;line-height:1.25}
 </style>
 <style>
-/* Portada KIM'S ROPA: compra directa, colecciones visibles, estética propia. */
+/* Portada KIM'S ROPA: identidad contrastada, lema original y compra directa. */
 #welcome-banner{display:none;width:100%;height:auto;max-height:none;overflow:visible;background:#121212;text-align:left;transition:none}
 .kims-home-mode #welcome-banner{display:block}
 .kims-home-inner{max-width:1180px;margin:0 auto;padding:10px 12px 12px}
-.kims-brand-row{display:flex;align-items:center;gap:9px;padding:0 0 10px;min-width:0}
-#welcome-banner .kims-brand-row img{width:37px;height:37px;max-height:none;object-fit:contain;border-radius:6px;flex:none}
-.kims-brand-row>div{display:grid;gap:2px;min-width:0;flex:1}
-.kims-brand-row strong{font-size:1.02rem;letter-spacing:.055em;color:#fff;line-height:1.15}
-.kims-brand-row div span{font-size:.66rem;color:#bcbcbc;line-height:1.2}
-.kims-brand-contact{font-size:.71rem;white-space:nowrap;color:#d6d6d6;text-decoration:none;border:1px solid #454545;border-radius:7px;min-height:40px;display:flex;align-items:center;gap:4px;padding:6px 9px}
-.kims-home-hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.97fr);align-items:stretch;gap:0;overflow:hidden;border:1px solid #414141;border-radius:12px;background:linear-gradient(125deg,#23271b,#141414 74%)}
-.kims-home-copy{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;min-width:0;padding:15px 12px 15px 14px;gap:8px}
-.kims-home-copy h1{margin:0;font:900 clamp(1.12rem,4.5vw,2.55rem)/1.10 system-ui,sans-serif;letter-spacing:-.045em;color:#fff;text-transform:none;overflow-wrap:normal}
+.kims-brand-row{display:flex;align-items:center;gap:10px;padding:0 0 12px;min-width:0}
+#welcome-banner .kims-brand-row img{display:block;width:52px;height:52px;max-height:none;object-fit:contain;border-radius:10px;background:#fff;padding:5px;flex:none}
+.kims-brand-row>div{display:grid;gap:3px;min-width:0;flex:1}
+.kims-brand-row strong{font-size:clamp(.98rem,4.5vw,1.28rem);letter-spacing:.025em;color:#fff;line-height:1.12;white-space:nowrap}
+.kims-brand-row div span{font-size:.68rem;color:#bcbcbc;line-height:1.2}
+.kims-brand-contact{font-size:.69rem;white-space:nowrap;color:#e9e9e9;text-decoration:none;border:1px solid #494949;border-radius:9px;min-height:44px;display:flex;align-items:center;gap:4px;padding:7px 9px;flex:none}
+.kims-home-hero{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);grid-template-areas:"copy photo" "action action";align-items:center;gap:0;overflow:hidden;border:1px solid #41433a;border-radius:14px;background:linear-gradient(125deg,#25291c,#171717 73%)}
+.kims-home-copy{grid-area:copy;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;min-width:0;padding:12px 5px 7px 13px;gap:7px}
+.kims-home-copy h1{margin:0;font:850 clamp(1.12rem,4.75vw,2.65rem)/1.09 system-ui,sans-serif;letter-spacing:-.035em;color:#fff;text-transform:none;overflow-wrap:normal;text-wrap:balance}
 .kims-home-copy h1 span{color:#ccff00}
-.kims-home-copy p{margin:0;font-size:.76rem;line-height:1.32;color:#d0d0d0}
-.kims-home-price{color:#d6ff46;font-size:.76rem;line-height:1.25;font-weight:700}
+.kims-home-copy p{margin:0;font-size:.73rem;line-height:1.3;color:#d2d2d2;max-width:24ch}
+.kims-home-price{display:flex;flex-direction:column;align-items:flex-start;gap:1px;color:#ddd;font-size:.67rem;line-height:1.22;font-weight:500}
+.kims-home-price strong{color:#d6ff46;font-size:clamp(1rem,4.1vw,1.24rem);font-weight:850;white-space:nowrap;line-height:1.2}
 .kims-home-price[hidden]{display:none!important}
-.kims-home-cta{display:flex;align-items:center;justify-content:space-between;gap:5px;min-height:44px;width:100%;max-width:280px;text-decoration:none;background:#ccff00;color:#131313;font-size:.78rem;line-height:1.2;font-weight:850;border-radius:7px;padding:8px 9px;overflow-wrap:anywhere}
-.kims-home-cta span{font-size:1rem;flex:none}
-.kims-home-photo{display:flex;align-items:center;justify-content:center;min-width:0;min-height:0;overflow:hidden;background:#181818}
+.kims-home-cta{grid-area:action;display:flex;align-items:center;justify-content:center;gap:9px;min-height:44px;width:auto;max-width:none;margin:9px 12px 12px;text-decoration:none;background:#ccff00;color:#131313;font-size:.85rem;line-height:1.2;font-weight:800;border-radius:8px;padding:9px 12px;overflow-wrap:anywhere}
+.kims-home-cta span{font-size:1.05rem;flex:none}
+.kims-home-photo{grid-area:photo;display:flex;align-items:center;justify-content:center;min-width:0;min-height:0;overflow:hidden;border-radius:8px;background:#171717;margin:10px 10px 0 5px}
 #welcome-banner .kims-home-photo img{display:block;width:100%;height:auto;max-height:none;aspect-ratio:1199/1312;object-fit:contain}
-.kims-home-mode .trust-strip{font-size:.67rem;gap:5px 12px;padding:8px 12px;background:#181818}
+.kims-home-mode .trust-strip{font-size:.67rem;gap:5px 10px;padding:7px 10px;background:#181818}
 .app-viewport:not(.kims-home-mode) .trust-strip{display:none}
 .kims-home-cta:focus-visible,.kims-brand-contact:focus-visible,.kims-home-photo:focus-visible,.kims-collection-heading a:focus-visible{outline:2px solid #ccff00;outline-offset:2px}
 .kims-collection-heading{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 0 8px}
@@ -1428,32 +1429,49 @@ html:has(#kims-quick-dialog[open]){overflow:hidden}
 .kims-collection-heading a{color:#ccff00;font-size:.73rem;font-weight:750;text-decoration:none;white-space:nowrap;padding:8px 0}
 .app-viewport:not(.kims-home-mode) #kims-all-designs{display:none}
 .kims-home-mode #kims-collections .kims-collections-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;overflow:visible;padding:0}
-.kims-home-mode #kims-collections .kims-collection-card{min-width:0;display:flex;flex-direction:column;align-items:stretch;flex:none;text-align:left;transition:border-color .15s}
+.kims-home-mode #kims-collections .kims-collection-card{min-width:0;display:flex;flex-direction:column;align-items:stretch;flex:none;text-align:left;transition:border-color .15s;border-radius:10px;overflow:hidden}
 .kims-home-mode #kims-collections .kims-collection-card img{height:auto;aspect-ratio:1199/1312;object-fit:contain;width:100%}
-#kims-collections .kims-collection-card .kims-collection-title{padding:8px 5px 3px;font-size:.7rem;line-height:1.16;letter-spacing:.005em;overflow-wrap:anywhere}
-#kims-collections .kims-collection-card .kims-collection-count{display:block;padding:0 5px 8px;font-size:.64rem;line-height:1.16;font-weight:450;color:#bdbdbd}
-.kims-home-mode #kims-collections .kims-collection-card:hover{border-color:#ccff00}
-.kims-home-mode #kims-collections{padding:14px 12px 10px;scroll-margin-top:132px}
+#kims-collections .kims-collection-card .kims-collection-title{padding:7px 6px 3px;font-size:.72rem;line-height:1.16;letter-spacing:.005em;overflow-wrap:anywhere}
+#kims-collections .kims-collection-card .kims-collection-count{display:block;padding:0 6px 8px;font-size:.65rem;line-height:1.16;font-weight:450;color:#bdbdbd}
+@media(hover:hover){.kims-home-mode #kims-collections .kims-collection-card:hover{border-color:#ccff00}}
+.kims-home-mode #kims-collections .kims-collection-card:focus-visible{outline:2px solid #ccff00;outline-offset:2px}
+.kims-home-mode #kims-collections{padding:12px 12px 10px;scroll-margin-top:132px}
 .app-viewport.kims-loading #kims-loading-status{position:static;padding:18px 12px;margin:0 auto;color:#ccc}
 .app-viewport.kims-loading #catalog-container{min-height:160px}
 @media(min-width:660px){
- .kims-home-inner{padding:14px 24px 20px}
+ .kims-home-inner{padding:15px 24px 20px}
  .kims-brand-row{padding:0 0 15px}
- #welcome-banner .kims-brand-row img{width:48px;height:48px}
- .kims-brand-row strong{font-size:1.28rem}
- .kims-brand-row div span{font-size:.78rem}
- .kims-home-hero{grid-template-columns:minmax(0,1.13fr) minmax(0,.87fr);max-height:370px}
- .kims-home-copy{padding:28px 38px;gap:13px}
- .kims-home-copy p{font-size:1rem;max-width:320px}
- .kims-home-price{font-size:.9rem}
- .kims-home-cta{font-size:.9rem}
- #welcome-banner .kims-home-photo img{height:100%;max-height:370px;aspect-ratio:auto;object-fit:contain}
+ #welcome-banner .kims-brand-row img{width:60px;height:60px;padding:6px}
+ .kims-brand-row strong{font-size:1.35rem}
+ .kims-brand-row div span{font-size:.8rem}
+ .kims-brand-contact{font-size:.82rem;padding:8px 14px}
+ .kims-home-hero{grid-template-columns:minmax(0,1.13fr) minmax(0,.87fr);grid-template-areas:"copy photo" "action photo";grid-template-rows:1fr auto;max-height:none;align-items:stretch}
+ .kims-home-copy{padding:25px 30px 8px;gap:11px;justify-content:flex-end}
+ .kims-home-copy h1{max-width:18ch;text-wrap:balance}
+ .kims-home-copy p{font-size:1rem;max-width:35ch}
+ .kims-home-price{font-size:.8rem}
+ .kims-home-price strong{font-size:1.35rem}
+ .kims-home-cta{font-size:.92rem;max-width:300px;margin:6px 30px 26px;align-self:start;justify-content:space-between}
+ .kims-home-photo{margin:0;border-radius:0;align-items:center;max-height:340px}
+ #welcome-banner .kims-home-photo img{height:100%;max-height:340px;aspect-ratio:1199/1312;object-fit:contain}
  .kims-home-mode #kims-collections .kims-collections-grid{grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
  .kims-home-mode #kims-collections{padding:20px 24px 12px}
  #kims-collections .kims-collection-card .kims-collection-title{font-size:.82rem;padding:9px 8px 4px}
- #kims-collections .kims-collection-card .kims-collection-count{font-size:.7rem;padding:0 8px 9px}
+ #kims-collections .kims-collection-card .kims-collection-count{font-size:.72rem;padding:0 8px 9px}
 }
-@media(max-width:350px){.kims-home-copy{padding:10px 8px;gap:6px}.kims-home-copy h1{font-size:1.08rem}.kims-home-copy p,.kims-home-price{font-size:.69rem}.kims-home-cta{font-size:.7rem}.kims-home-inner{padding:8px}.kims-home-mode #kims-collections .kims-collections-grid{gap:5px}}
+@media(max-width:350px){
+ .kims-home-inner{padding:9px}
+ .kims-brand-row{gap:7px}
+ #welcome-banner .kims-brand-row img{width:47px;height:47px;padding:4px}
+ .kims-brand-contact{font-size:.65rem;padding:6px 7px}
+ .kims-brand-row strong{font-size:.96rem}
+ .kims-home-copy{padding:10px 4px 5px 11px;gap:5px}
+ .kims-home-copy h1{font-size:1.08rem}
+ .kims-home-copy p,.kims-home-price{font-size:.66rem}
+ .kims-home-cta{font-size:.79rem;margin:7px 10px 10px}
+ .kims-home-mode #kims-collections .kims-collections-grid{gap:5px}
+ #kims-collections .kims-collection-card .kims-collection-title{font-size:.66rem;padding-left:4px;padding-right:4px}
+}
 </style></head>
 
 <body>
@@ -1464,20 +1482,20 @@ html:has(#kims-quick-dialog[open]){overflow:hidden}
   <section id="welcome-banner" aria-label="KIM’S ROPA">
     <div class="kims-home-inner">
       <div class="kims-brand-row">
-        <img src="logo.png" width="40" height="40" alt="Logo KIM’S ROPA">
+        <img src="logo.png" width="52" height="52" alt="Logo KIM’S ROPA">
         <div><strong>KIM’S ROPA</strong><span>Moda urbana · Piura</span></div>
         <a href="https://wa.me/51968495402" target="_blank" rel="noopener noreferrer" class="kims-brand-contact">WhatsApp <span aria-hidden="true">↗</span></a>
       </div>
       <div class="kims-home-hero">
         <div class="kims-home-copy">
           <h1>Donde la moda se convierte en <span>actitud</span></h1>
-          <p>Polos estampados y accesorios para expresar tu estilo.</p>
-          <div id="kims-home-price" class="kims-home-price" hidden></div>
-          <a class="kims-home-cta" href="?publico=todos" onclick="if(kimsCatalogReady){event.preventDefault();kimsSetAudience('TODOS')}">Explorar diseños <span aria-hidden="true">→</span></a>
+          <p>Polos estampados y accesorios.</p>
+          <div id="kims-home-price" class="kims-home-price" hidden><span>Polos adultos desde</span><strong id="kims-home-price-value"></strong></div>
         </div>
         <a class="kims-home-photo" href="?coleccion=streetwear&amp;publico=todos" aria-label="Explorar la colección Streetwear" onclick="return kimsOpenHeroCollection(event)">
           <img src="coleccion-streetwear.webp" alt="Modelos de la colección Streetwear de KIM’S ROPA" width="1199" height="1312" fetchpriority="high" decoding="async" onerror="this.onerror=null;this.src='banner-bienvenida.jpg'">
         </a>
+        <a class="kims-home-cta" href="?publico=todos" onclick="if(kimsCatalogReady){event.preventDefault();kimsSetAudience('TODOS')}">Explorar diseños <span aria-hidden="true">→</span></a>
       </div>
     </div>
   </section>
@@ -1511,9 +1529,9 @@ html:has(#kims-quick-dialog[open]){overflow:hidden}
       </div>
       <div class="kims-filter-field">
         <button id="kims-category-trigger" class="kims-filter-trigger" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="kims-filter-dialog" onclick="kimsOpenFilterSheet('category')" disabled>
-          <span class="kims-filter-copy"><span class="kims-filter-caption">Colección</span><span class="kims-filter-value" id="kims-category-value">Elige público</span></span><span class="kims-filter-chevron" aria-hidden="true"></span>
+          <span class="kims-filter-copy"><span class="kims-filter-caption">Colección</span><span class="kims-filter-value" id="kims-category-value">Según público</span></span><span class="kims-filter-chevron" aria-hidden="true"></span>
         </button>
-        <select id="kims-mobile-category" aria-label="Colección de productos" onchange="setCategory(this.value)" disabled><option value="">Elige público</option></select>
+        <select id="kims-mobile-category" aria-label="Colección de productos" onchange="setCategory(this.value)" disabled><option value="">Según público</option></select>
       </div>
     </div>
     <div class="kims-audience-heading">¿Para quién estás comprando?</div>
@@ -2445,7 +2463,7 @@ function kimsCatalogPrices(cols,cat){return Object.fromEntries(['XS','S','M','L'
         }
       }
       tag.hidden=!Number.isFinite(minimum);
-      tag.textContent=tag.hidden?'':'Polos adultos desde S/ '+minimum.toFixed(2);
+      document.getElementById('kims-home-price-value').textContent=tag.hidden?'':'S/ '+minimum.toFixed(2);
     }
   }
   function kimsOpenHeroCollection(event){
@@ -2823,7 +2841,7 @@ function kimsCatalogPrices(cols,cat){return Object.fromEntries(['XS','S','M','L'
     audience.dataset.active=String(!!currentAudience);
     const categories=currentAudience
       ? [new Option('Todas','TODOS'),...kimsAvailableCategories().filter(c=>c!=='TODOS').map(c=>new Option(c.charAt(0)+c.slice(1).toLowerCase(),c))]
-      : [new Option('Elige público','')];
+      : [new Option('Según público','')];
     category.replaceChildren(...categories);
     category.value=currentAudience?currentCategory:'';
     category.disabled=!kimsCatalogReady||!currentAudience;
@@ -2834,7 +2852,7 @@ function kimsCatalogPrices(cols,cat){return Object.fromEntries(['XS','S','M','L'
       trigger.disabled=select.disabled;
       trigger.dataset.active=select.dataset.active;
       const selected=Array.from(select.options).find(o=>o.value===select.value);
-      display.textContent=selected?.textContent||'Elige público';
+      display.textContent=selected?.textContent||(kind==='category'?'Según público':'Elige público');
     }
     const dialog=document.getElementById('kims-filter-dialog');
     document.getElementById('kims-mobile-filters').classList.toggle('kims-native-fallback',typeof dialog.showModal!=='function');
