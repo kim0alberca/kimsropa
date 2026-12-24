@@ -229,7 +229,8 @@ let ticketRaster=null;
       if(Number(ped.descuento)>0){
         texto('Descuento aplicado: '+Math.round(ped.descuento*100)+'%',derecha,ancho,'19px Arial',24,'right');
       }
-      texto('TOTAL: S/ '+Number(ped.totalPedido).toFixed(2),derecha,ancho,'bold 26px Arial',31,'right');
+      y+=12; // Separación superior para centrar visualmente el total entre divisores.
+      texto('TOTAL: S/ '+Number(ped.totalPedido).toFixed(2),derecha,ancho,'bold 26px Arial',24,'right');
       linea();
 
       if(kimsTieneCupon(ped)){
