@@ -233,7 +233,8 @@ let ticketRaster=null;
       linea();
 
       if(kimsTieneCupon(ped)){
-        texto('CÓDIGO DE DESCUENTO:',centro,ancho,'bold 18px Arial',23,'center');
+        texto('CÓDIGO DE DESCUENTO',centro,ancho,'bold 18px Arial',23,'center');
+        texto('PARA TU PRÓXIMA COMPRA:',centro,ancho,'bold 18px Arial',25,'center');
         texto(ped.cuponGenerado,centro,ancho,'bold 23px Arial',30,'center');
       }
       texto('¡ESCANEA PARA VISITAR LA TIENDA!',centro,ancho,'bold 17px Arial',22,'center');
@@ -246,7 +247,7 @@ let ticketRaster=null;
       texto('¡Gracias por tu compra!',centro,ancho,'bold 20px Arial',25,'center');
       texto('Visítanos de nuevo',centro,ancho,'19px Arial',24,'center');
       // Papel de seguridad al final para que el mensaje no se corte al desprenderlo.
-      return Math.ceil(y+116);
+      return Math.ceil(y+240); // Margen ampliado: 240 filas blancas después del pie.
     }
 
     async function crearImagenTicketSC03h(ped){
@@ -298,6 +299,8 @@ let ticketRaster=null;
       // para evitar pérdida de líneas o cortes en el logo y QR.
       for (let i = 0; i < paquetes.length; i++) {
         const bloque = paquetes[i];
+        // Deja terminar el raster antes de ordenar el avance final.
+        if(bloque[2]===0xA1 && paquetes[i-1]?.[2]!==0xA1) await esperar(900);
         if (caracteristica.properties.write && caracteristica.writeValue) {
           await caracteristica.writeValue(bloque);
         } else if (caracteristica.properties.writeWithoutResponse && caracteristica.writeValueWithoutResponse) {
@@ -307,8 +310,9 @@ let ticketRaster=null;
           await caracteristica.writeValue(bloque);
           await esperar(14);
         }
+        if(bloque[2]===0xA1) await esperar(350); // Separa los avances sucesivos.
       }
-      await esperar(1200);
+      await esperar(3000); // Tiempo adicional para que el papel termine de avanzar.
     }
 
     async function ejecutarImpresionBluetooth() {
@@ -366,13 +370,15 @@ let ticketRaster=null;
           paqueteSC03h(0xBD, [0x19]),        // Velocidad de avance estable
           ...filas,
           paqueteSC03h(0xA1, [0x30, 0x00]),  // Avance final de papel
+          paqueteSC03h(0xA1, [0x30, 0x00]),  // Avance adicional de seguridad
+          paqueteSC03h(0xA1, [0x30, 0x00]),  // Avance adicional de seguridad
           paqueteSC03h(0xA3, [0x00])         // Finalizar trabajo
         ];
 
         document.getElementById('estado').textContent = 'Enviando ticket a ' + (device.name || 'la impresora') + '…';
         await enviarTrabajoSC03h(escritura, paquetes);
-        document.getElementById('estado').textContent = '¡Ticket enviado! Revisa la impresión.';
-        alert('¡Ticket enviado a la impresora SC03h!');
+        document.getElementById('estado').textContent = '¡Ticket enviado! Espera que el papel deje de avanzar antes de cortarlo.';
+        alert('¡Ticket enviado a la impresora SC03h! Corta el ticket solo cuando el papel deje de avanzar.');
       } catch (err) {
         console.warn('Error Bluetooth SC03h:', err);
         let mensaje = err.message || String(err);
