@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KIMSROPA | Impresión de caja</title>
+<style>
+*{box-sizing:border-box}body{background:#111;color:#eee;font-family:Arial,sans-serif;margin:0;padding:20px;max-width:440px}h1{font-size:20px;color:#d6ff00;margin:0 0 12px}#estado{font-size:13px;line-height:1.4;min-height:20px}#vista{background:#fff;border-radius:6px;margin:12px 0;padding:0;overflow:hidden;width:min(100%,384px)}canvas{display:block;width:100%;height:auto}button{border:0;border-radius:7px;background:#1866d6;color:white;padding:13px 12px;font-weight:bold;font-size:14px;cursor:pointer;width:min(100%,384px);margin:6px 0;min-height:44px}button:disabled{opacity:.45;cursor:default}#descargar{background:#292929;border:1px solid #555}small{display:block;color:#bbb;font-size:11px;margin:9px 0}#vista[hidden],button[hidden]{display:none}@media print{body{padding:0;margin:0;background:#fff;width:58mm}h1,#estado,button,small{display:none!important}#vista{margin:0;width:48mm;border-radius:0}canvas{width:48mm} @page{margin:0}}
+</style></head><body>
+<h1>KIMSROPA · Impresión de caja</h1><p id="estado" role="status" aria-live="polite">Preparando comprobante...</p>
+<div id="vista" hidden></div>
+<button id="imprimir" type="button" disabled>Imprimir Bluetooth Directo</button>
+<button id="descargar" type="button" disabled>Descargar comprobante PNG</button>
+<small>Comprobante interno de caja · 58 mm · 384 puntos</small>
+<script>
+'use strict';
+let datoCaja=null,cajaRaster=null;
+    // IMPRESIÓN DIRECTA PARA SC03h / iPrint (BLE AE30)
+    const IPRINT_SERVICE = '0000ae30-0000-1000-8000-00805f9b34fb';
+    const IPRINT_WRITE = '0000ae01-0000-1000-8000-00805f9b34fb';
+    const IPRINT_NOTIFY = '0000ae02-0000-1000-8000-00805f9b34fb';
+    const IPRINT_SERVICES_EXTRA = [
+      '0000ae00-0000-1000-8000-00805f9b34fb',
+      '0000ff00-0000-1000-8000-00805f9b34fb',
+      '0000ab00-0000-1000-8000-00805f9b34fb'
+    ];
+    const ANCHO_TICKET = 384;
+
+    function crc8SC03h(datos) {
+      let crc = 0;
+      for (const byte of datos) {
+        crc ^= byte;
+        for (let i = 0; i < 8; i++) {
+          crc = (crc & 0x80) ? ((crc << 1) ^ 0x07) & 0xFF : (crc << 1) & 0xFF;
+        }
+      }
+      return crc;
+    }
+
+    function paqueteSC03h(opcode, payload) {
+      const datos = Array.from(payload);
+      const n = datos.length;
+      return new Uint8Array([
+        0x51, 0x78, opcode, 0x00, n & 0xFF, (n >> 8) & 0xFF,
+        ...datos, crc8SC03h(datos), 0xFF
+      ]);
+    }
+
+    function esperar(ms) {
+      return new Promise(resolve => setTimeout(resolve, ms));
+    }
+
+    function imagenAFilasSC03h(canvas) {
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      const original = ctx.getImageData(0, 0, ANCHO_TICKET, canvas.height).data;
+      const filas = [];
+      // CORRECCIÓN EXACTA DE ORIENTACIÓN DE BITS (LSB-first dentro de cada byte):
+      // En las impresoras iPrint / Cat Printer (SC03h), el bit 0 (1 << 0) es el píxel IZQUIERDO
+      // y el bit 7 (1 << 7) es el píxel DERECHO de cada grupo de 8 píxeles, mientras que los
+      // 48 bytes van de izquierda a derecha (byte 0 = izquierda, byte 47 = derecha).
+      // Al usar MSB-first (7 - (x & 7)) antes, cada bloque de 8 píxeles salía invertido en espejo
+      // produciendo letras partidas e ilegibles. Con (1 << (x & 7)), cada bloque de 8 píxeles se imprime derecho.
+      for (let y = 0; y < canvas.height; y++) {
+        const fila = new Uint8Array(48);
+        for (let x = 0; x < ANCHO_TICKET; x++) {
+          const i = (y * ANCHO_TICKET + x) * 4;
+          const gris = (original[i] * 299 + original[i + 1] * 587 + original[i + 2] * 114) / 1000;
+          if (gris < 160) {
+            fila[x >> 3] |= (1 << (x & 7));
+          }
+        }
+        filas.push(paqueteSC03h(0xA2, fila));
+      }
+      return filas;
+    }
+
+    async function enviarTrabajoSC03h(caracteristica, paquetes) {
+      // Envío paquete a paquete (56 bytes por fila) con control de flujo BLE limpio
+      // para evitar pérdida de líneas o cortes en el logo y QR.
+      for (let i = 0; i < paquetes.length; i++) {
+        const bloque = paquetes[i];
+        // Deja terminar el raster antes de ordenar el avance final.
+        if(bloque[2]===0xA1 && paquetes[i-1]?.[2]!==0xA1) await esperar(900);
+        if (caracteristica.properties.write && caracteristica.writeValue) {
+          await caracteristica.writeValue(bloque);
+        } else if (caracteristica.properties.writeWithoutResponse && caracteristica.writeValueWithoutResponse) {
+          await caracteristica.writeValueWithoutResponse(bloque);
+          await esperar(14);
+        } else {
+          await caracteristica.writeValue(bloque);
+          await esperar(14);
+        }
+        if(bloque[2]===0xA1) await esperar(350); // Separa los avances sucesivos.
+      }
+      await esperar(3000); // Tiempo adicional para que el papel termine de avanzar.
+    }
+
+function montoCaja(v){return 'S/ '+(Number(v)/100).toFixed(2);}
+function validarCaja(p){
+ if(!p||!['apertura','cierre'].includes(p.tipo)||!/^TURNO-[A-F0-9]{32}$/.test(String(p.id))||typeof p.apertura!=='string'||p.apertura.length>40)throw Error('Comprobante inválido.');
+ const cents=v=>Number.isSafeInteger(v)&&Math.abs(v)<=1000000000000;
+ if(!cents(p.fondo)||p.fondo<0)throw Error('Fondo inválido.');
+ if(p.tipo==='cierre'){
+  if(typeof p.cierre!=='string'||p.cierre.length>40||!Number.isSafeInteger(p.ventas)||p.ventas<0||typeof p.nota!=='string'||p.nota.length>250)throw Error('Datos de cierre inválidos.');
+  for(const k of ['efectivo','yape','plin','ingresos','retiros','esperado','contado','diferencia'])if(!cents(p[k])||(!['esperado','diferencia'].includes(k)&&p[k]<0))throw Error('Importe de cierre inválido.');
+  if(p.fondo+p.efectivo+p.ingresos-p.retiros!==p.esperado||p.contado-p.esperado!==p.diferencia)throw Error('El arqueo no coincide con los importes registrados.');
+ }
+ return p;
+}
+function dibujarCaja(ctx,p){
+ const W=ANCHO_TICKET,L=20,R=W-20,C=W/2,w=R-L;
+ let y=22;
+ ctx.fillStyle='#000';ctx.textBaseline='top';
+ function font(s,b=false){ctx.font=(b?'bold ':'')+s+'px Arial,sans-serif';}
+ function wrap(str,max){const results=[];for(const para of String(str).split(/\r?\n/)){let line='';for(const word of para.split(/\s+/)){
+   if(!word)continue;if(line&&ctx.measureText(line+' '+word).width>max){results.push(line);line='';}
+   if(ctx.measureText(word).width>max){for(const char of word){if(line&&ctx.measureText(line+char).width>max){results.push(line);line='';}line+=char;}}
+   else line+=(line?' ':'')+word;
+  }if(line)results.push(line);else if(!para)results.push('');
+ }return results.length?results:[''];}
+ function txt(t,size=18,bold=false,align='left'){font(size,bold);ctx.textAlign=align;const x=align==='center'?C:L;for(const line of wrap(t,w)){ctx.fillText(line,x,y);y+=size+5;}}
+ function rule(){y+=8;ctx.save();ctx.strokeStyle='#000';ctx.lineWidth=1.5;ctx.setLineDash([5,4]);ctx.beginPath();ctx.moveTo(L,y);ctx.lineTo(R,y);ctx.stroke();ctx.restore();y+=13;}
+ function pair(label,v,b=false,size=18){
+  font(size,b);const m=montoCaja(v),mw=ctx.measureText(m).width;let lines=wrap(label,w-mw-12);const start=y;ctx.textAlign='left';
+  for(const line of lines){ctx.fillText(line,L,y);y+=size+6;}ctx.textAlign='right';ctx.fillText(m,R,start);y+=3;
+ }
+ txt("KIM'S ROPA",27,true,'center');txt('PIURA, PERÚ',15,false,'center');y+=4;txt(p.tipo==='apertura'?'APERTURA DE CAJA':'CIERRE DE CAJA',23,true,'center');txt('COMPROBANTE INTERNO',14,false,'center');rule();
+ txt('ID TURNO:',16,true);txt(p.id,16,false);y+=3;txt('Apertura: '+p.apertura,17);
+ if(p.tipo==='cierre')txt('Cierre: '+p.cierre,17);rule();
+ pair('Fondo inicial',p.fondo,true,20);
+ if(p.tipo==='cierre'){
+  txt('Pedidos cobrados: '+p.ventas,18,true);pair('Ventas efectivo',p.efectivo);pair('Ventas Yape',p.yape);pair('Ventas Plin',p.plin);rule();
+  pair('TOTAL VENDIDO',p.efectivo+p.yape+p.plin,true,21);rule();pair('Ingresos',p.ingresos);pair('Retiros',p.retiros);pair('Efectivo esperado',p.esperado,true);pair('Efectivo contado',p.contado,true);rule();
+  pair('DIFERENCIA',p.diferencia,true,22);
+  txt(p.diferencia===0?'CAJA CUADRADA':p.diferencia<0?'FALTANTE':'SOBRANTE',19,true,'center');
+  if(p.nota){rule();txt('Observación:',17,true);txt(p.nota,17);}
+ }
+ rule();txt('Registro de control interno',15,false,'center');txt('No es comprobante de venta',14,false,'center');
+ return Math.ceil(y+46);
+}
+function crearCajaRaster(p){
+ const med=document.createElement('canvas');med.width=ANCHO_TICKET;med.height=1;
+ const alto=dibujarCaja(med.getContext('2d'),p);
+ if(alto>4000)throw Error('El comprobante excede el tamaño permitido.');
+ const canvas=document.createElement('canvas');canvas.width=ANCHO_TICKET;canvas.height=alto;
+ const ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,alto);
+ if(dibujarCaja(ctx,p)>alto)throw Error('El comprobante no cabe en el lienzo.');
+ return canvas;
+}
+    async function ejecutarImpresionBluetooth() {
+      if (!datoCaja||!cajaRaster) return;
+      if (!navigator.bluetooth) {
+        alert('Tu navegador no permite Bluetooth BLE. Abre esta página en Chrome para Android.'); return;
+      }
+
+      let device = null;
+      try {
+        document.getElementById('estado').textContent = 'Buscando impresora SC03h…';
+        device = await navigator.bluetooth.requestDevice({
+          filters: [{ namePrefix: 'SC03h' }],
+          optionalServices: [IPRINT_SERVICE, ...IPRINT_SERVICES_EXTRA]
+        });
+
+        document.getElementById('estado').textContent = 'Conectando con ' + (device.name || 'la impresora') + '…';
+        const server = await device.gatt.connect();
+
+        const serviciosDetectados = await server.getPrimaryServices();
+        const listaServicios = serviciosDetectados.map(s => s.uuid.toLowerCase());
+        const servicio = serviciosDetectados.find(s => s.uuid.toLowerCase() === IPRINT_SERVICE);
+
+        if (!servicio) {
+          const detalle = listaServicios.length ? listaServicios.join(', ') : 'el dispositivo no publicó servicios GATT';
+          throw new Error('El dispositivo se conectó, pero NO ofrece el servicio iPrint AE30 requerido. Servicios: ' + detalle);
+        }
+
+        const caracteristicas = await servicio.getCharacteristics();
+        const escritura = caracteristicas.find(c => c.uuid.toLowerCase() === IPRINT_WRITE);
+        const notificaciones = caracteristicas.find(c => c.uuid.toLowerCase() === IPRINT_NOTIFY);
+
+        if (!escritura || !(escritura.properties.write || escritura.properties.writeWithoutResponse)) {
+          throw new Error('Se encontró AE30, pero no la característica de escritura AE01.');
+        }
+
+        if (notificaciones && (notificaciones.properties.notify || notificaciones.properties.indicate)) {
+          await notificaciones.startNotifications();
+          notificaciones.addEventListener('characteristicvaluechanged', () => {});
+        }
+
+        document.getElementById('estado').textContent = 'Preparando ticket para impresión…';
+        const canvasTicket = cajaRaster;
+        const filas = imagenAFilasSC03h(canvasTicket);
+
+        const paquetes = [
+          paqueteSC03h(0xA3, [0x00]),        // Despertar impresora
+          paqueteSC03h(0xA4, [0x33]),        // Calidad de impresión
+          paqueteSC03h(0xAF, [0x70, 0x44]),  // Energía térmica / densidad
+          paqueteSC03h(0xBE, [0x00]),        // Modo imagen monocromática
+          paqueteSC03h(0xBD, [0x19]),        // Velocidad de avance estable
+          ...filas,
+          paqueteSC03h(0xA1, [0x30, 0x00]),  // Avance final de papel
+          paqueteSC03h(0xA1, [0x30, 0x00]),  // Avance adicional de seguridad
+          paqueteSC03h(0xA3, [0x00])         // Finalizar trabajo
+        ];
+
+        document.getElementById('estado').textContent = 'Enviando ticket a ' + (device.name || 'la impresora') + '…';
+        await enviarTrabajoSC03h(escritura, paquetes);
+        document.getElementById('estado').textContent = '¡Ticket enviado! Espera que el papel deje de avanzar antes de cortarlo.';
+        alert('¡Ticket enviado a la impresora SC03h! Corta el ticket solo cuando el papel deje de avanzar.');
+      } catch (err) {
+        console.warn('Error Bluetooth SC03h:', err);
+        let mensaje = err.message || String(err);
+        if (err.name === 'NotFoundError') mensaje = 'No se encontró la impresora Bluetooth. Apaga y enciende la impresora y vuelve a seleccionarla.';
+        if (err.name === 'NetworkError') mensaje = 'No se pudo conectar. Cierra iPrint antes de conectar desde la página y vuelve a intentar.';
+        if (err.name === 'SecurityError') mensaje = 'Bluetooth requiere abrir la página mediante HTTPS y usar Chrome compatible.';
+        document.getElementById('estado').textContent = 'Error Bluetooth: ' + err.name + ': ' + mensaje;
+        alert('No se pudo imprimir: ' + mensaje);
+      }
+    }
+
+
+async function imprimirCaja(){
+ const b=document.getElementById('imprimir');if(b.disabled||!cajaRaster)return;
+ b.disabled=true;try{await ejecutarImpresionBluetooth();}finally{b.disabled=!cajaRaster;}
+}
+function descargarCaja(){
+ if(!cajaRaster||!datoCaja)return;
+ cajaRaster.toBlob(blob=>{if(!blob)return;const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='KIMSROPA-'+datoCaja.tipo+'-'+datoCaja.id+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);},'image/png');
+}
+document.getElementById('imprimir').addEventListener('click',imprimirCaja);
+document.getElementById('descargar').addEventListener('click',descargarCaja);
+const fragmento=location.hash;
+if(fragmento)history.replaceState(null,'',location.pathname+location.search);
+try{
+ if(!fragmento.startsWith('#caja='))throw Error('Abre el comprobante desde tu panel privado de caja.');
+ datoCaja=validarCaja(JSON.parse(decodeURIComponent(fragmento.slice(6))));
+ cajaRaster=crearCajaRaster(datoCaja);cajaRaster.setAttribute('aria-label','Comprobante interno de '+datoCaja.tipo+' de caja');
+ const v=document.getElementById('vista');v.replaceChildren(cajaRaster);v.hidden=false;document.getElementById('imprimir').disabled=false;document.getElementById('descargar').disabled=false;
+ document.getElementById('estado').textContent='Comprobante listo. Enciende tu impresora SC03h y pulsa Imprimir.';
+}catch(e){document.getElementById('estado').textContent='No se pudo cargar: '+e.message;}
+</script></body></html>
